@@ -1,0 +1,87 @@
+# Compila y prueba cada cambio. Render despliega main solo si todos estos trabajos terminan bien.
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # No es un secreto: esta base existe solo mientras corren las pruebas.
+          MSSQL_SA_PASSWORD: Temporal_de_CI_1
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Temporal_de_CI_1 -Q 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Formato y nombres
+        run: dotnet format --verify-no-changes
+      - run: dotnet build -c Release
+      - name: Pruebas contra SQL Server
+        run: dotnet test -c Release --no-build
+        env:
+          TEST_SQLSERVER: Server=localhost;User Id=sa;Password=Temporal_de_CI_1;TrustServerCertificate=True
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Formato
+        run: npx prettier --check src
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t orders .
+      - name: La imagen arranca y entrega la app
+        run: |
+          docker run -d --name orders -p 8080:8080 \
+            -e Demo__Enabled=true \
+            -e Demo__AccessCode="$(openssl rand -hex 16)" \
+            -e Jwt__Key="$(openssl rand -hex 32)" \
+            orders
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+          curl --fail --silent --show-error http://localhost:8080/orders | grep -q "<app-root>"
+      - name: Registro de la app si algo falló
+        if: failure()
+        run: docker logs orders
