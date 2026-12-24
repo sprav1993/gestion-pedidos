@@ -1,0 +1,58 @@
+<header>
+  <span class="brand">Pedidos</span>
+  <div class="account">
+    <span>{{ name() }}</span>
+    <button type="button" class="button button-secondary" (click)="signOut()">Salir</button>
+  </div>
+</header>
+
+<main>
+  <section class="order-list" aria-labelledby="orders-title">
+    <div class="list-header">
+      <h1 id="orders-title">Tus pedidos</h1>
+      <button
+        type="button"
+        class="button button-secondary"
+        [disabled]="orders.isLoading()"
+        (click)="orders.reload()"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    @if (orders.error()) {
+      <p class="notice notice-error" role="alert">
+        No se pudieron cargar los pedidos. Comprueba la conexión y pulsa Actualizar.
+      </p>
+    } @else if (orders.hasValue()) {
+      @let currentPage = orders.value();
+      <app-order-table [orders]="currentPage.items" />
+
+      @if (page() > 1 || currentPage.hasMore) {
+        <nav aria-label="Páginas de pedidos">
+          <button
+            type="button"
+            class="button button-secondary"
+            [disabled]="page() === 1"
+            (click)="page.set(page() - 1)"
+          >
+            Anterior
+          </button>
+          <span>Página {{ page() }}</span>
+          <button
+            type="button"
+            class="button button-secondary"
+            [disabled]="!currentPage.hasMore"
+            (click)="page.set(page() + 1)"
+          >
+            Siguiente
+          </button>
+        </nav>
+      }
+    } @else {
+      <p class="loading" role="status">Cargando pedidos…</p>
+    }
+  </section>
+
+  <app-new-order-form (registered)="showLatest()" />
+</main>

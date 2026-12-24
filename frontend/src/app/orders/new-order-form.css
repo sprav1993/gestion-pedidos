@@ -1,0 +1,50 @@
+section {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+form {
+  margin-top: 1.25rem;
+}
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+label {
+  font-weight: 600;
+}
+input {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--radius) / 2);
+  background: #fff;
+}
+input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+.field-error {
+  min-height: 1.4rem;
+  color: var(--error);
+  font-size: 0.875rem;
+}
+.button {
+  width: 100%;
+  margin-top: 0.35rem;
+}
+.notice {
+  margin-top: 1rem;
+}
+.notice p {
+  margin: 0.25rem 0 0.6rem;
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

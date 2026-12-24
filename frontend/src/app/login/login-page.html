@@ -1,0 +1,32 @@
+<main>
+  <h1>Pedidos</h1>
+  <p class="intro">Elige un cliente para entrar. Cada uno ve solo sus propios pedidos.</p>
+
+  @if (error(); as message) {
+    <p class="notice notice-error" role="alert">{{ message }}</p>
+  } @else if (reason() === 'expired') {
+    <p class="notice notice-warning" role="status">Tu sesión venció. Vuelve a entrar.</p>
+  }
+
+  <div class="access-code" [hidden]="!needsAccessCode()">
+    <label for="access-code">Código de acceso</label>
+    <input #accessCode id="access-code" type="password" autocomplete="off" />
+  </div>
+
+  <ul>
+    @for (customer of customers; track customer.id) {
+      <li>
+        <button
+          type="button"
+          [disabled]="signingIn()"
+          (click)="signIn(customer.id, accessCode.value.trim())"
+        >
+          <span class="customer-name">{{ customer.name }}</span>
+          <span class="customer-id">Cliente {{ customer.id }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  <p class="footnote">Demostración con datos ficticios.</p>
+</main>

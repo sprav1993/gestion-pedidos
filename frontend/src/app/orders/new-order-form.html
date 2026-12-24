@@ -1,0 +1,77 @@
+<section aria-labelledby="new-order-title">
+  <h2 id="new-order-title">Nuevo pedido</h2>
+
+  <form [formGroup]="form" (ngSubmit)="register()" novalidate>
+    @let reference = form.controls.reference;
+    <div class="field">
+      <label for="reference">Referencia</label>
+      <input
+        id="reference"
+        type="text"
+        autocomplete="off"
+        placeholder="REF-15024"
+        formControlName="reference"
+        aria-describedby="reference-error"
+        [attr.aria-invalid]="reference.touched && reference.invalid"
+      />
+      <p id="reference-error" class="field-error">
+        @if (reference.touched && reference.invalid) {
+          {{
+            reference.hasError('maxlength') ? 'Usa hasta 50 caracteres.' : 'Escribe una referencia.'
+          }}
+        }
+      </p>
+    </div>
+
+    @let total = form.controls.total;
+    <div class="field">
+      <label for="total">Total en soles</label>
+      <input
+        id="total"
+        type="number"
+        inputmode="decimal"
+        step="0.01"
+        min="0.01"
+        placeholder="0.00"
+        formControlName="total"
+        aria-describedby="total-error"
+        [attr.aria-invalid]="total.touched && total.invalid"
+      />
+      <p id="total-error" class="field-error">
+        @if (total.touched && total.invalid) {
+          @if (total.hasError('required') || total.hasError('min')) {
+            Escribe un monto mayor que 0.
+          } @else if (total.hasError('max')) {
+            El máximo es S/ 1 000 000.
+          } @else {
+            Usa como máximo dos decimales.
+          }
+        }
+      </p>
+    </div>
+
+    <button type="submit" class="button button-primary" [disabled]="sending()">
+      {{ sending() ? 'Registrando…' : 'Registrar pedido' }}
+    </button>
+  </form>
+
+  <div aria-live="polite">
+    @if (error(); as message) {
+      <p class="notice notice-error">{{ message }}</p>
+    }
+    @if (result(); as r) {
+      <div class="notice notice-success">
+        @if (r.replayed) {
+          <strong>No se duplicó.</strong>
+          <p>La API reconoció el reintento y devolvió el mismo pedido N.° {{ r.order.id }}.</p>
+        } @else {
+          <strong>Pedido N.° {{ r.order.id }} registrado.</strong>
+          <p>{{ r.order.reference }}, {{ r.order.total | currency: 'PEN' : 'symbol-narrow' }}</p>
+        }
+        <button type="button" class="link-button" (click)="resubmitLast()">
+          Enviar otra vez la misma solicitud
+        </button>
+      </div>
+    }
+  </div>
+</section>

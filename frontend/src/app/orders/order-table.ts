@@ -1,0 +1,13 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, input } from '@angular/core';
+import { Order } from './order';
+
+@Component({
+  selector: 'app-order-table',
+  imports: [CurrencyPipe, DatePipe],
+  templateUrl: './order-table.html',
+  styleUrl: './order-table.css',
+})
+export class OrderTable {
+  readonly orders = input.required<Order[]>();
+}

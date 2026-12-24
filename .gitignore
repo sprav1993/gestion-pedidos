@@ -1,0 +1,4 @@
+# Valores locales y secretos. Solo se versiona .env.example
+.env
+.env.*
+!.env.example

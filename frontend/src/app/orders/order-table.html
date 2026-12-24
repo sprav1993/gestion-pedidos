@@ -1,0 +1,30 @@
+@if (orders().length === 0) {
+  <p class="empty">Todavía no tienes pedidos. Registra el primero con el formulario.</p>
+} @else {
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Referencia</th>
+        <th scope="col">Fecha</th>
+        <th scope="col">Estado</th>
+        <th scope="col" class="amount">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (order of orders(); track order.id) {
+        <tr>
+          <td class="reference">{{ order.reference }}</td>
+          <td class="date">{{ order.createdAt | date: 'd MMM y, HH:mm' }}</td>
+          <td class="status">
+            @if (order.status === 'Processed') {
+              <span class="badge badge-processed">Procesado</span>
+            } @else {
+              <span class="badge badge-pending">Pendiente</span>
+            }
+          </td>
+          <td class="amount">{{ order.total | currency: 'PEN' : 'symbol-narrow' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

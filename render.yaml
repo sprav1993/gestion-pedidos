@@ -1,0 +1,19 @@
+# Demo en Render: un solo servicio gratuito, sin base de datos externa.
+# Se despliega desde main y solo cuando GitHub Actions termina bien.
+services:
+  - type: web
+    name: pedidos-demo
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: Demo__Enabled
+        value: "true"
+      - key: Demo__AccessCode
+        sync: false # Render lo pide al crear el servicio. No se guarda en el repositorio.
+      - key: Jwt__Key
+        generateValue: true

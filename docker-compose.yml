@@ -1,0 +1,21 @@
+# docker compose up --build   -> app completa en http://localhost:8080, igual que en Render
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      Demo__Enabled: "true"
+      Demo__AccessCode: ${DEMO_ACCESS_CODE:?Copia .env.example como .env y completa los valores}
+      Jwt__Key: ${JWT_KEY:?Copia .env.example como .env y completa los valores}
+
+  # Opcional, para correr las pruebas en SQL Server:
+  # docker compose --profile sqlserver up -d sqlserver
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: [sqlserver]
+    ports:
+      - "127.0.0.1:1433:1433"
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-}
