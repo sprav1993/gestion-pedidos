@@ -22,18 +22,17 @@ jobs:
       run:
         working-directory: backend
     services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-latest
+      postgres:
+        image: postgres:18-alpine
         env:
-          ACCEPT_EULA: "Y"
-          # No es un secreto: esta base existe solo mientras corren las pruebas.
-          MSSQL_SA_PASSWORD: Temporal_de_CI_1
+          # No es un secreto: esta base existe solo mientras dura el trabajo.
+          POSTGRES_PASSWORD: postgres
         ports:
-          - 1433:1433
+          - 5432:5432
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Temporal_de_CI_1 -Q 'SELECT 1'"
-          --health-interval 5s
-          --health-timeout 5s
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s
+          --health-timeout 3s
           --health-retries 20
     steps:
       - uses: actions/checkout@v5
@@ -43,10 +42,8 @@ jobs:
       - name: Formato y nombres
         run: dotnet format --verify-no-changes
       - run: dotnet build -c Release
-      - name: Pruebas contra SQL Server
+      - name: Pruebas contra PostgreSQL
         run: dotnet test -c Release --no-build
-        env:
-          TEST_SQLSERVER: Server=localhost;User Id=sa;Password=Temporal_de_CI_1;TrustServerCertificate=True
 
   frontend:
     runs-on: ubuntu-latest
@@ -70,12 +67,27 @@ jobs:
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          # No es un secreto: esta base existe solo mientras dura el trabajo.
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v5
       - run: docker build -t orders .
       - name: La imagen arranca y entrega la app
         run: |
-          docker run -d --name orders -p 8080:8080 \
+          docker run -d --name orders --network host \
+            -e ConnectionStrings__Orders="Host=localhost;Database=orders;Username=postgres;Password=postgres" \
+            -e Admin__Password="$(openssl rand -hex 16)" \
             -e Demo__Enabled=true \
             -e Demo__Password="$(openssl rand -hex 16)" \
             -e Jwt__Key="$(openssl rand -hex 32)" \

@@ -17,8 +17,6 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=backend /app ./
 COPY --from=frontend /src/dist/orders-web/browser ./wwwroot
-# La carpeta de la aplicación es de solo lectura para el usuario sin privilegios.
-ENV Demo__DatabasePath=/tmp/orders-demo.db
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "OrdersApi.dll"]

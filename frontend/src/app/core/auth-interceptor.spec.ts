@@ -18,6 +18,7 @@ describe('authInterceptor', () => {
     });
     TestBed.inject(SessionStore).start({
       accessToken: 'token-de-prueba',
+      role: 'Customer',
       customerId: 15,
       fullName: 'Persona Evaluadora',
     });

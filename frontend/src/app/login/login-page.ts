@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthApi } from '../core/auth-api';
+import { homePath } from '../core/session-guards';
 import { SessionStore } from '../core/session-store';
 
 @Component({
@@ -41,7 +42,7 @@ export class LoginPage {
       .subscribe({
         next: (session) => {
           this.sessionStore.start(session);
-          void this.router.navigate(['/orders']);
+          void this.router.navigate([homePath(session)]);
         },
         error: (error: unknown) => {
           this.form.controls.password.reset();

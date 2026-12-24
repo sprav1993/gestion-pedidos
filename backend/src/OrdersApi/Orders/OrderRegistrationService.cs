@@ -22,7 +22,7 @@ public class OrderRegistrationService(OrdersDbContext db, TimeProvider clock)
             CustomerId = customerId,
             Reference = reference,
             Total = total,
-            CreatedAt = clock.GetUtcNow().UtcDateTime
+            CreatedAt = GetCurrentTime()
         };
         db.IdempotencyKeys.Add(new IdempotencyKey
         {
@@ -70,6 +70,13 @@ public class OrderRegistrationService(OrdersDbContext db, TimeProvider clock)
         }
 
         return referenceExists ? new(RegistrationOutcome.DuplicateReference) : null;
+    }
+
+    /// <summary>PostgreSQL guarda microsegundos. Se recorta aquí para que un reintento devuelva la misma fecha.</summary>
+    private DateTime GetCurrentTime()
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
     }
 
     private static string ComputeHash(string reference, decimal total)

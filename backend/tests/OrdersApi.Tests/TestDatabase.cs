@@ -1,42 +1,28 @@
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using OrdersApi.Data;
 
 namespace OrdersApi.Tests;
 
 /// <summary>
-/// Crea una base vacía por prueba. Usa SQLite para que las pruebas corran sin instalar nada;
-/// si existe la variable TEST_SQLSERVER (cadena de conexión), usa ese SQL Server.
+/// Crea una base vacía por prueba y la borra al terminar. TEST_POSTGRES indica el servidor;
+/// si falta, usa el PostgreSQL local de docker-compose.
 /// </summary>
 public sealed class TestDatabase : IDisposable
 {
-    private readonly string _databaseName = $"OrdersTests_{Guid.NewGuid():N}";
-    private readonly string? _serverConnectionString = Environment.GetEnvironmentVariable("TEST_SQLSERVER");
+    private const string LocalServer = "Host=localhost;Username=postgres;Password=postgres";
 
-    private string FilePath => Path.Combine(Path.GetTempPath(), _databaseName + ".db");
-
-    public void Configure(DbContextOptionsBuilder options)
+    public string ConnectionString { get; } = new NpgsqlConnectionStringBuilder(
+        Environment.GetEnvironmentVariable("TEST_POSTGRES") is { Length: > 0 } server ? server : LocalServer)
     {
-        if (string.IsNullOrEmpty(_serverConnectionString))
-            options.UseSqlite($"Data Source={FilePath};Pooling=False");
-        else
-            options.UseSqlServer(new SqlConnectionStringBuilder(_serverConnectionString) { InitialCatalog = _databaseName }.ConnectionString);
-    }
-
-    public DbContextOptions<T> CreateOptions<T>() where T : DbContext
-    {
-        var options = new DbContextOptionsBuilder<T>();
-        Configure(options);
-        return options.Options;
-    }
+        Database = $"orders_tests_{Guid.NewGuid():N}",
+        Pooling = false
+    }.ConnectionString;
 
     public void Dispose()
     {
-        if (string.IsNullOrEmpty(_serverConnectionString))
-        {
-            File.Delete(FilePath);
-            return;
-        }
-        using var db = new DbContext(CreateOptions<DbContext>());
+        var options = new DbContextOptionsBuilder<OrdersDbContext>().UseNpgsql(ConnectionString).Options;
+        using var db = new OrdersDbContext(options);
         db.Database.EnsureDeleted();
     }
 }

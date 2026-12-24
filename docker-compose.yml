@@ -1,21 +1,34 @@
-# docker compose up --build   -> app completa en http://localhost:8080, igual que en Render
+# docker compose up --build   -> app completa en http://localhost:8080, con la misma imagen que Render
+# docker compose up -d db     -> solo la base, para desarrollar o correr las pruebas
 services:
   app:
     build: .
     ports:
       - "127.0.0.1:8080:8080"
     environment:
+      ConnectionStrings__Orders: Host=db;Database=orders;Username=postgres;Password=${DB_PASSWORD}
       Demo__Enabled: "true"
       Demo__Password: ${DEMO_PASSWORD:?Copia .env.example como .env y completa los valores}
+      Admin__Password: ${ADMIN_PASSWORD:?Copia .env.example como .env y completa los valores}
       Jwt__Key: ${JWT_KEY:?Copia .env.example como .env y completa los valores}
+    depends_on:
+      db:
+        condition: service_healthy
 
-  # Opcional, para correr las pruebas en SQL Server:
-  # docker compose --profile sqlserver up -d sqlserver
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    profiles: [sqlserver]
+  db:
+    image: postgres:18-alpine
     ports:
-      - "127.0.0.1:1433:1433"
+      - "127.0.0.1:5432:5432"
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-}
+      POSTGRES_DB: orders
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copia .env.example como .env y completa los valores}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U postgres -d orders
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:

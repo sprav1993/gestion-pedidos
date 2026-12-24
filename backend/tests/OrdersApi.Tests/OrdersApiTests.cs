@@ -4,9 +4,9 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -16,6 +16,7 @@ using Microsoft.IdentityModel.Tokens;
 using OrdersApi.Auth;
 using OrdersApi.Data;
 using OrdersApi.Orders;
+using OrdersApi.Users;
 
 namespace OrdersApi.Tests;
 
@@ -23,6 +24,7 @@ public sealed class OrdersApiTests : IDisposable
 {
     private const string JwtKey = "clave-solo-para-pruebas-de-32-bytes-o-mas";
     private const string DemoPassword = "contraseña-de-prueba";
+    private const string AdminPassword = "contraseña-de-admin";
     private readonly TestDatabase _database = new();
     private readonly WebApplicationFactory<Program> _api;
 
@@ -33,16 +35,10 @@ public sealed class OrdersApiTests : IDisposable
             web.UseEnvironment("Production");
             web.UseSetting("Jwt:Key", JwtKey);
             web.UseSetting("Logging:LogLevel:Default", "None");
-            web.ConfigureServices(services =>
-            {
-                services.RemoveAll<DbContextOptions<OrdersDbContext>>();
-                services.RemoveAll<IDbContextOptionsConfiguration<OrdersDbContext>>();
-                services.RemoveAll<IHostedService>(); // El ciclo se prueba llamándolo directamente.
-                services.AddDbContext<OrdersDbContext>(_database.Configure);
-            });
+            web.UseSetting("ConnectionStrings:Orders", _database.ConnectionString);
+            // El ciclo se prueba llamándolo directamente.
+            web.ConfigureServices(services => services.RemoveAll<IHostedService>());
         });
-        using var scope = _api.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<OrdersDbContext>().Database.EnsureCreated();
     }
 
     public void Dispose()
@@ -68,7 +64,7 @@ public sealed class OrdersApiTests : IDisposable
     public void HostedService_WithInjectedDbContext_FailsScopeValidation()
     {
         var services = new ServiceCollection();
-        services.AddDbContext<OrdersDbContext>(_database.Configure);
+        services.AddDbContext<OrdersDbContext>(options => options.UseNpgsql(_database.ConnectionString));
         services.AddHostedService<InvalidProcessor>();
         using var provider = services.BuildServiceProvider(validateScopes: true);
 
@@ -239,8 +235,9 @@ public sealed class OrdersApiTests : IDisposable
         await using var demo = CreateDemoApi();
         using var scope = demo.Services.CreateScope();
         var users = await scope.ServiceProvider.GetRequiredService<OrdersDbContext>().Users.ToListAsync();
-        Assert.Equal(2, users.Count);
-        Assert.All(users, u => Assert.DoesNotContain(DemoPassword, u.PasswordHash));
+        Assert.Equal(["admin", "cliente", "evaluador"], users.Select(u => u.Username).Order());
+        Assert.All(users, u => Assert.NotEmpty(u.PasswordHash));
+        Assert.All(users, u => Assert.DoesNotContain("contraseña", u.PasswordHash));
     }
 
     [Fact]
@@ -257,13 +254,121 @@ public sealed class OrdersApiTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => demo.CreateClient());
     }
 
+    // ---------- Usuarios ----------
+
+    [Fact]
+    public async Task CreateUser_AsAdmin_AllowsLoginWithOwnPassword()
+    {
+        await using var demo = CreateDemoApi();
+        var admin = await LoginAsync(demo, "admin", AdminPassword);
+
+        var response = await admin.PostAsJsonAsync("/api/users", NewUser(" Ana.Perez "));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.DoesNotContain("password", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+
+        var user = await LoginAsync(demo, "ana.perez", "clave-propia");
+        Assert.Equal(HttpStatusCode.OK, (await user.GetAsync("/api/customers/17/orders")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await PostLoginAsync(demo.CreateClient(), "ana.perez", DemoPassword)).StatusCode);
+        Assert.Equal(4, (await admin.GetFromJsonAsync<UserDto[]>("/api/users"))!.Length);
+    }
+
+    [Fact]
+    public async Task Users_WithoutAdminRole_AreForbidden()
+    {
+        await using var demo = CreateDemoApi();
+        var customer = await LoginAsync(demo, "evaluador", DemoPassword);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/api/users")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await customer.PostAsJsonAsync("/api/users", NewUser("otro"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await demo.CreateClient().GetAsync("/api/users")).StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateUser_WithExistingUsername_Returns409()
+    {
+        await using var demo = CreateDemoApi();
+        var admin = await LoginAsync(demo, "admin", AdminPassword);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/users", NewUser("EVALUADOR"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateUser_WithInvalidData_Returns400ForEachField()
+    {
+        await using var demo = CreateDemoApi();
+        var admin = await LoginAsync(demo, "admin", AdminPassword);
+
+        var response = await admin.PostAsJsonAsync("/api/users", new CreateUserRequest("a b", " ", "12345", 0));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = (await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>())!;
+        Assert.Equal(["customerId", "fullName", "password", "username"], problem.Errors.Keys.Order());
+    }
+
+    [Fact]
+    public async Task ChangePassword_AsAdmin_ReplacesThePreviousOne()
+    {
+        await using var demo = CreateDemoApi();
+        var admin = await LoginAsync(demo, "admin", AdminPassword);
+        var users = (await admin.GetFromJsonAsync<UserDto[]>("/api/users"))!;
+        var url = $"/api/users/{users.Single(u => u.Username == "cliente").Id}/password";
+
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await admin.PutAsJsonAsync(url, new ChangePasswordRequest("clave-nueva"))).StatusCode);
+
+        await LoginAsync(demo, "cliente", "clave-nueva");
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await PostLoginAsync(demo.CreateClient(), "cliente", DemoPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await admin.PutAsJsonAsync(url, new ChangePasswordRequest("corta"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await admin.PutAsJsonAsync("/api/users/9999/password", new ChangePasswordRequest("clave-nueva"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_HasNoOrders()
+    {
+        await using var demo = CreateDemoApi();
+        var admin = await LoginAsync(demo, "admin", AdminPassword);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/customers/15/orders")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostOrderAsync(admin, "k1", "REF-1", 50m)).StatusCode);
+    }
+
+    [Fact]
+    public async Task InitialAdmin_OnRestart_KeepsExistingData()
+    {
+        await using (var firstRun = CreateDemoApi())
+        {
+            var admin = await LoginAsync(firstRun, "admin", AdminPassword);
+            await admin.PostAsJsonAsync("/api/users", NewUser("nuevo"));
+        }
+
+        await using var secondRun = CreateDemoApi();
+        await LoginAsync(secondRun, "nuevo", "clave-propia");
+        using var scope = secondRun.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OrdersDbContext>();
+        Assert.Equal((4, 26), (await db.Users.CountAsync(), await db.Orders.CountAsync()));
+    }
+
     // ---------- Ayudas ----------
+
+    private static CreateUserRequest NewUser(string username) => new(username, "Usuario nuevo", "clave-propia", 17);
+
+    private static async Task<HttpClient> LoginAsync(WebApplicationFactory<Program> api, string username, string password)
+    {
+        var http = api.CreateClient();
+        var response = await PostLoginAsync(http, username, password);
+        var login = (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<LoginResponse>())!;
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
+        return http;
+    }
 
     private WebApplicationFactory<Program> CreateDemoApi(string password = DemoPassword) =>
         _api.WithWebHostBuilder(web =>
         {
             web.UseSetting("Demo:Enabled", "true");
             web.UseSetting("Demo:Password", password);
+            web.UseSetting("Admin:Password", AdminPassword);
         });
 
     private static Task<HttpResponseMessage> PostLoginAsync(HttpClient http, string? username, string? password) =>

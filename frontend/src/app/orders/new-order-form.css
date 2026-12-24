@@ -1,14 +1,3 @@
-section {
-  padding: 1.5rem;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-.hint {
-  margin-top: 0.4rem;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
 .money {
   position: relative;
 }
@@ -24,29 +13,10 @@ section {
   appearance: textfield;
   font-variant-numeric: tabular-nums;
 }
-form {
-  margin-top: 1.25rem;
-}
-.button {
-  width: 100%;
-  margin-top: 0.35rem;
-}
-.notice {
-  margin-top: 1rem;
-}
 .notice p {
   margin: 0.25rem 0 0.6rem;
 }
 .notice .hint {
   margin: 0.25rem 0 0;
   color: inherit;
-}
-.link-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }

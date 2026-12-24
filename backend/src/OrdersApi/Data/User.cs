@@ -9,8 +9,10 @@ public class User
     public required string FullName { get; set; }
     public string PasswordHash { get; set; } = "";
 
-    /// <summary>Cliente cuyos pedidos puede ver.</summary>
-    public int CustomerId { get; set; }
+    public string Role { get; set; } = UserRole.Customer;
+
+    /// <summary>Cliente cuyos pedidos puede ver. El administrador no tiene.</summary>
+    public int? CustomerId { get; set; }
 
     public static string NormalizeUsername(string username) => username.Trim().ToLowerInvariant();
 }

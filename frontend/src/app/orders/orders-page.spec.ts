@@ -13,7 +13,12 @@ describe('OrdersPage', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    TestBed.inject(SessionStore).start({ accessToken: 't', customerId: 15, fullName: 'Persona' });
+    TestBed.inject(SessionStore).start({
+      accessToken: 't',
+      role: 'Customer',
+      customerId: 15,
+      fullName: 'Persona',
+    });
     fixture = TestBed.createComponent(OrdersPage);
     api = TestBed.inject(HttpTestingController);
     element = fixture.nativeElement;

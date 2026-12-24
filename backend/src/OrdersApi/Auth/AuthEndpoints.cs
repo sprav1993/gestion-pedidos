@@ -6,11 +6,11 @@ namespace OrdersApi.Auth;
 
 public record LoginRequest(string? Username, string? Password);
 
-public record LoginResponse(string AccessToken, int CustomerId, string FullName);
+public record LoginResponse(string AccessToken, string Role, int? CustomerId, string FullName);
 
 public static class AuthEndpoints
 {
-    private const int MaxPasswordLength = 128;
+    public const int MaxPasswordLength = 128;
 
     public static void MapAuth(this IEndpointRouteBuilder app) =>
         app.MapPost("/api/auth/login", LoginAsync).RequireRateLimiting(AuthSetup.LoginRateLimit);
@@ -37,7 +37,7 @@ public static class AuthEndpoints
 
         return hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed
             ? InvalidCredentials()
-            : Results.Ok(new LoginResponse(tokens.CreateToken(user), user.CustomerId, user.FullName));
+            : Results.Ok(new LoginResponse(tokens.CreateToken(user), user.Role, user.CustomerId, user.FullName));
     }
 
     // Un solo mensaje para ambos casos: no dice si falló el usuario o la contraseña.

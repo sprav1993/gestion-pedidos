@@ -81,7 +81,7 @@ public static class OrderEndpoints
             .OrderByDescending(o => o.CreatedAt)
             .ThenByDescending(o => o.Id)
             .Skip((page - 1) * pageSize)
-            .Take(pageSize + 1) // Una fila extra indica si hay otra oágina.
+            .Take(pageSize + 1) // Una fila extra indica si hay otra página.
             .Select(o => new OrderDto(o.Id, o.Reference, o.Total, o.Status, o.CreatedAt))
             .ToListAsync(ct);
 

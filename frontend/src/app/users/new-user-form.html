@@ -1,0 +1,93 @@
+<section class="panel" aria-labelledby="new-user-title">
+  <h2 id="new-user-title">Nuevo usuario</h2>
+  <p class="hint">Entrégale su contraseña en privado: después de crearlo no se puede consultar.</p>
+
+  <form [formGroup]="form" (ngSubmit)="create()" novalidate autocomplete="off">
+    <div class="field">
+      <label for="fullName">Nombre</label>
+      <input
+        id="fullName"
+        type="text"
+        formControlName="fullName"
+        aria-describedby="fullName-error"
+        [attr.aria-invalid]="isInvalid('fullName')"
+      />
+      <p id="fullName-error" class="field-error">
+        @if (isInvalid('fullName')) {
+          Escribe el nombre, hasta 100 caracteres.
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="username">Usuario</label>
+      <input
+        id="username"
+        type="text"
+        autocapitalize="none"
+        spellcheck="false"
+        placeholder="ana.perez"
+        formControlName="username"
+        aria-describedby="username-error"
+        [attr.aria-invalid]="isInvalid('username')"
+      />
+      <p id="username-error" class="field-error">
+        @if (isInvalid('username')) {
+          Usa al menos 3 letras sin tilde, números, puntos o guiones.
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="password">Contraseña</label>
+      <input
+        id="password"
+        type="text"
+        autocapitalize="none"
+        spellcheck="false"
+        formControlName="password"
+        aria-describedby="password-error"
+        [attr.aria-invalid]="isInvalid('password')"
+      />
+      <p id="password-error" class="field-error">
+        @if (isInvalid('password')) {
+          Usa al menos {{ minPasswordLength }} caracteres.
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label for="customerId">Número de cliente</label>
+      <input
+        id="customerId"
+        type="text"
+        inputmode="numeric"
+        placeholder="17"
+        formControlName="customerId"
+        aria-describedby="customerId-hint customerId-error"
+        [attr.aria-invalid]="isInvalid('customerId')"
+      />
+      <p id="customerId-hint" class="hint">Usuarios con el mismo número ven los mismos pedidos.</p>
+      <p id="customerId-error" class="field-error">
+        @if (isInvalid('customerId')) {
+          Escribe un número mayor que 0.
+        }
+      </p>
+    </div>
+
+    <button type="submit" class="button button-primary" [disabled]="sending()">
+      {{ sending() ? 'Creando…' : 'Crear usuario' }}
+    </button>
+  </form>
+
+  <div aria-live="polite">
+    @if (error(); as message) {
+      <p class="notice notice-error">{{ message }}</p>
+    }
+    @if (createdUser(); as user) {
+      <p class="notice notice-success">
+        <strong>{{ user.username }}</strong> ya puede ingresar.
+      </p>
+    }
+  </div>
+</section>

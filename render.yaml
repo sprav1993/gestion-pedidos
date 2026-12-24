@@ -1,5 +1,11 @@
-# Demo en Render: un solo servicio gratuito, sin base de datos externa.
+# Demo en Render: un servicio web y una base PostgreSQL gratuita, que Render borra al vencer su plazo.
 # Se despliega desde main y solo cuando GitHub Actions termina bien.
+# Los valores con sync: false son secretos: se escriben en Render, no en el repositorio.
+databases:
+  - name: pedidos-db
+    plan: free
+    ipAllowList: [] # Sin acceso desde internet: solo la alcanza el servicio web.
+
 services:
   - type: web
     name: pedidos-demo
@@ -11,9 +17,15 @@ services:
     envVars:
       - key: PORT
         value: 8080
+      - key: ConnectionStrings__Orders
+        fromDatabase:
+          name: pedidos-db
+          property: connectionString
+      - key: Admin__Password # Administrador inicial, que crea a los demás usuarios.
+        sync: false
       - key: Demo__Enabled
         value: "true"
-      - key: Demo__Password
-        sync: false # Contraseña de los usuarios de la demo. Se escribe en Render, no en el repositorio.
+      - key: Demo__Password # Usuarios de ejemplo.
+        sync: false
       - key: Jwt__Key
         generateValue: true

@@ -23,6 +23,7 @@ public class CustomerAccessHandler : AuthorizationHandler<CustomerAccessRequirem
 public static class ClaimsExtensions
 {
     public const string CustomerIdClaim = "customer_id";
+    public const string RoleClaim = "role";
 
     public static int? GetCustomerId(this ClaimsPrincipal user) =>
         int.TryParse(user.FindFirstValue(CustomerIdClaim), NumberStyles.None, CultureInfo.InvariantCulture, out var id)

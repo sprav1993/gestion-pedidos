@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { AppHeader } from '../core/app-header';
 import { SessionStore } from '../core/session-store';
 import { DemoGuide } from './demo-guide';
 import { NewOrderForm } from './new-order-form';
@@ -12,15 +12,12 @@ const PENDING_REFRESH_MS = 10_000;
 
 @Component({
   selector: 'app-orders-page',
-  imports: [DemoGuide, NewOrderForm, OrderTable],
+  imports: [AppHeader, DemoGuide, NewOrderForm, OrderTable],
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.css',
 })
 export class OrdersPage {
-  private readonly sessionStore = inject(SessionStore);
-  private readonly router = inject(Router);
-
-  protected readonly session = this.sessionStore.session;
+  private readonly session = inject(SessionStore).session;
   protected readonly page = signal(1);
   protected readonly lastResult = signal<RegistrationResult | null>(null);
   protected readonly retryRecognized = signal(false);
@@ -29,7 +26,7 @@ export class OrdersPage {
   /** Se vuelve a pedir sola cuando cambia la página o el cliente. */
   protected readonly orders = httpResource<OrderPage>(() => {
     const customerId = this.session()?.customerId;
-    if (customerId === undefined) return undefined;
+    if (customerId == null) return undefined;
     return {
       url: `/api/customers/${customerId}/orders`,
       params: { page: this.page(), pageSize: PAGE_SIZE },
@@ -51,10 +48,5 @@ export class OrdersPage {
     if (result.replayed) this.retryRecognized.set(true);
     if (this.page() === 1) this.orders.reload();
     else this.page.set(1);
-  }
-
-  protected signOut(): void {
-    this.sessionStore.end();
-    void this.router.navigate(['/login']);
   }
 }

@@ -148,6 +148,110 @@ input[aria-invalid='true'] {
   font-size: 0.8rem;
   font-weight: 600;
 }
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  align-items: start;
+  gap: 2rem 2.5rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 2.5rem) 3rem;
+}
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.intro {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+}
+.notice .button {
+  margin-top: 0.75rem;
+  color: var(--text);
+}
+.panel {
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.hint {
+  margin-top: 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.panel form {
+  margin-top: 1.25rem;
+}
+.panel .button {
+  width: 100%;
+  margin-top: 0.35rem;
+}
+.panel .notice {
+  margin-top: 1rem;
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.data-table :is(th, td) {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.data-table th {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.data-table .highlighted {
+  background: #fffaf0;
+  box-shadow: inset 4px 0 var(--accent);
+}
+@media (max-width: 56rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 36rem) {
+  .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .data-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 1rem;
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 0;
+    border: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

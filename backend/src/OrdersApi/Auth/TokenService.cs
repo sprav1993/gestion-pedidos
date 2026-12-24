@@ -14,6 +14,14 @@ public class TokenService(IConfiguration config, TimeProvider clock)
     public string CreateToken(User user)
     {
         var now = clock.GetUtcNow().UtcDateTime;
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new(ClaimsExtensions.RoleClaim, user.Role)
+        };
+        if (user.CustomerId is { } customerId)
+            claims.Add(new(ClaimsExtensions.CustomerIdClaim, customerId.ToString()));
+
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = config.GetRequired("Jwt:Issuer"),
@@ -21,11 +29,7 @@ public class TokenService(IConfiguration config, TimeProvider clock)
             IssuedAt = now,
             NotBefore = now,
             Expires = now.Add(Lifetime),
-            Subject = new ClaimsIdentity(
-            [
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new Claim(ClaimsExtensions.CustomerIdClaim, user.CustomerId.ToString())
-            ]),
+            Subject = new ClaimsIdentity(claims),
             SigningCredentials = new SigningCredentials(
                 AuthSetup.CreateSigningKey(config), SecurityAlgorithms.HmacSha256)
         });

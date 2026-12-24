@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { requireSession, requireNoSession } from './core/session-guards';
+import { requireNoSession, requireRole } from './core/session-guards';
 
 export const routes: Routes = [
   {
@@ -11,8 +11,14 @@ export const routes: Routes = [
   {
     path: 'orders',
     title: 'Pedidos',
-    canActivate: [requireSession],
+    canActivate: [requireRole('Customer')],
     loadComponent: () => import('./orders/orders-page').then((m) => m.OrdersPage),
   },
-  { path: '**', redirectTo: 'orders' },
+  {
+    path: 'users',
+    title: 'Usuarios',
+    canActivate: [requireRole('Admin')],
+    loadComponent: () => import('./users/users-page').then((m) => m.UsersPage),
+  },
+  { path: '**', redirectTo: 'login' },
 ];

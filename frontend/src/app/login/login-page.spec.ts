@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { SessionStore } from '../core/session-store';
+import { Session, SessionStore } from '../core/session-store';
 import { LoginPage } from './login-page';
 
 describe('LoginPage', () => {
@@ -37,7 +37,12 @@ describe('LoginPage', () => {
 
   it('guarda la sesión y abre los pedidos', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const session = { accessToken: 'token', customerId: 15, fullName: 'Persona Evaluadora' };
+    const session: Session = {
+      accessToken: 'token',
+      role: 'Customer',
+      customerId: 15,
+      fullName: 'Persona Evaluadora',
+    };
 
     await login('evaluador', 'secreta');
     const request = api.expectOne('/api/auth/login');

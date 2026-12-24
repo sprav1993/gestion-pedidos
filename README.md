@@ -4,12 +4,15 @@ Aplicación pequeña en .NET 10 y Angular 22 para registrar y consultar pedidos.
 
 ## Ejecutar en local
 
-Requiere el SDK de .NET 10 y Node.js 24.15 o superior (también sirve 22.22.3 o superior de la rama 22). No necesita SQL Server.
+Requiere el SDK de .NET 10, Node.js 24.15 o superior y PostgreSQL. La forma más simple de tener la base es Docker: copie `.env.example` como `.env`, complete los valores y ejecute `docker compose up -d db`.
 
 ```
 # Terminal 1: API en http://localhost:5225
 cd backend/src/OrdersApi
-dotnet user-secrets set "Demo:Password" "UNA_CONTRASEÑA"   # solo la primera vez
+# Solo la primera vez:
+dotnet user-secrets set "ConnectionStrings:Orders" "Host=localhost;Database=orders;Username=postgres;Password=postgres"
+dotnet user-secrets set "Admin:Password" "UNA_CONTRASEÑA"
+dotnet user-secrets set "Demo:Password" "OTRA_CONTRASEÑA"
 dotnet run
 
 # Terminal 2: pantalla en http://localhost:4200
@@ -18,18 +21,18 @@ npm ci
 npm start
 ```
 
-En desarrollo, la API usa el **modo demo**: una base SQLite local con datos ficticios y dos usuarios que comparten la contraseña de `Demo:Password`.
+Al arrancar, la API crea las tablas con migraciones de EF Core, registra al administrador y carga los datos de ejemplo.
 
-| Usuario | Pedidos |
-|---|---|
-| `evaluador` | 23 |
-| `cliente` | 3 |
+| Usuario | Contraseña inicial | Qué hace |
+|---|---|---|
+| `admin` | `Admin:Password` | Crea usuarios y cambia contraseñas |
+| `evaluador`, `cliente` | `Demo:Password` | Ven y registran sus propios pedidos |
 
-Cada uno ve solo los suyos. La pantalla incluye una guía de tres pasos para probar la demo.
+Los demás usuarios se crean desde la pantalla del administrador, cada uno con su contraseña. Los datos de ejemplo están en `backend/src/OrdersApi/Demo/demo-data.sql` y se cargan una sola vez.
 
 ## Ejecutar con Docker
 
-Levanta la misma imagen que se despliega, en `http://localhost:8080`. Copie `.env.example` como `.env`, complete los valores y ejecute:
+Levanta la misma imagen que se despliega, en `http://localhost:8080`, junto con PostgreSQL. Con el `.env` completo, ejecute:
 
 ```
 docker compose up --build
@@ -38,39 +41,29 @@ docker compose up --build
 ## Pruebas
 
 ```
-cd backend && dotnet test       # 25 pruebas
-cd frontend && npm test         # 16 pruebas
+cd backend && dotnet test       # 35 pruebas
+cd frontend && npm test         # 23 pruebas
 ```
 
-Las pruebas de la API usan SQLite. Para correrlas en SQL Server, defina `TEST_SQLSERVER` con una cadena de conexión a un servidor de desarrollo.
+Las pruebas de la API crean bases temporales en el PostgreSQL de `docker compose`. Para usar otro servidor, defina `TEST_POSTGRES` con su cadena de conexión.
 
 ## Estructura
 
 | Carpeta | Contenido |
 |---|---|
-| `backend/src/OrdersApi` | API: `Auth` (ingreso), `Orders`, `Security` (permisos), `Data` y `Demo` |
-| `backend/sql` | Tablas de la API |
+| `backend/src/OrdersApi` | API: `Auth` (ingreso), `Users`, `Orders`, `Security` (permisos), `Data` y `Demo` |
 | `backend/tests/OrdersApi.Tests` | Pruebas de integración |
-| `frontend/src/app` | Angular: `core` (sesión), `login` y `orders` |
+| `frontend/src/app` | Angular: `core` (sesión), `login`, `orders` y `users` |
 
 ## API
 
 | Solicitud | Respuestas |
 |---|---|
 | `POST /api/auth/login` | 200 con el token, 401 credenciales incorrectas, 429 demasiados intentos |
+| `GET /api/users`, `POST /api/users` | 200 o 201, 400, 403 si no es administrador, 409 usuario repetido |
+| `PUT /api/users/{id}/password` | 204, 400, 403, 404 |
 | `POST /api/orders` con `Idempotency-Key` | 201 creado o repetido, 400, 409 referencia duplicada, 422 clave usada con otros datos |
 | `GET /api/customers/{id}/orders` | 200, 400, 401 sin token válido, 404 si el cliente no es el del token |
-
-## Usar SQL Server
-
-Cree las tablas con `backend/sql/create-orders-schema.sql` y guarde la conexión fuera del código:
-
-```
-cd backend/src/OrdersApi
-dotnet user-secrets set "ConnectionStrings:Orders" "Server=localhost;Database=OrdersDev;Trusted_Connection=True;TrustServerCertificate=True"
-```
-
-En modo demo se registran los dos usuarios. Los pedidos ficticios solo se cargan en SQLite.
 
 ## Ramas y despliegue continuo
 
@@ -80,15 +73,17 @@ En modo demo se registran los dos usuarios. Los pedidos ficticios solo se cargan
 | `develop` | Integración de los cambios terminados |
 | `feature/...` | Un cambio; nace de `develop` y vuelve por pull request |
 
-`.github/workflows/ci.yml` corre en cada pull request y en cada cambio de `main` y `develop`: compila y prueba la API contra SQL Server, prueba y compila el frontend, construye la imagen y comprueba que arranca. Render despliega `main` solo si todo termina bien.
+`.github/workflows/ci.yml` corre en cada pull request y en cada cambio de `main` y `develop`: compila y prueba la API contra PostgreSQL, prueba y compila el frontend, construye la imagen y comprueba que arranca. Render despliega `main` solo si todo termina bien.
 
 ## Desplegar la demo
 
-`Dockerfile` genera una sola imagen: la API entrega también el Angular compilado. `render.yaml` la describe para Render. Fuera de Development el modo demo está apagado; para encenderlo se definen `Demo__Enabled` y `Demo__Password`. `/health` indica si la app está en marcha.
+`Dockerfile` genera una sola imagen: la API entrega también el Angular compilado. `render.yaml` describe el servicio y su base PostgreSQL, que se enlazan sin copiar la cadena de conexión. Fuera de Development el modo demo está apagado; para encenderlo se definen `Demo__Enabled` y `Demo__Password`. `/health` indica si la app está en marcha.
 
 | Variable | Para qué sirve | Dónde vive |
 |---|---|---|
-| `Demo__Password` | Contraseña de los usuarios de la demo | Render; en local, `.env` |
+| `ConnectionStrings__Orders` | Conexión a PostgreSQL | La enlaza Render; en local, `user-secrets` |
+| `Admin__Password` | Contraseña inicial de `admin` | Render; en local, `.env` |
+| `Demo__Password` | Contraseña inicial de los usuarios de ejemplo | Render; en local, `.env` |
 | `Jwt__Key` | Firma los tokens | La genera Render; en local, `.env` |
 
 ## Convenciones de nombres
@@ -103,8 +98,8 @@ El código está en inglés. Los textos de pantalla, los comentarios y la docume
 | Archivos de Angular | kebab-case, sin sufijo de tipo | `new-order-form.ts` |
 | Clases y selectores de Angular | PascalCase y prefijo `app-` | `NewOrderForm`, `app-new-order-form` |
 | Rutas de la API | Sustantivos en plural | `/api/customers/{id}/orders` |
-| Tablas y columnas | PascalCase, tablas en plural | `Orders.CustomerId` |
-| Índices y claves | `PK_`, `FK_`, `IX_` | `IX_Orders_CustomerId_Reference` |
+| Tablas y columnas | snake_case, tablas en plural | `orders.customer_id` |
+| Índices y claves | `pk_`, `fk_`, `ix_` | `ix_orders_customer_id_reference` |
 | Variables de entorno | `Sección__Clave` en .NET; `MAYUSCULAS` en `.env` | `Demo__Password`, `JWT_KEY` |
 | Ramas | `tipo/descripcion-corta` | `feature/date-filter`, `fix/order-total` |
 | Commits | [Conventional Commits](https://www.conventionalcommits.org/es/) | `feat: agregar filtro por fecha` |
@@ -117,10 +112,12 @@ El código está en inglés. Los textos de pantalla, los comentarios y la docume
 - **El navegador conserva la clave** mientras no haya respuesta definitiva, así un reintento no duplica.
 - **404 en lugar de 403** al pedir datos ajenos, para no revelar si existen.
 - **Contraseñas con hash** (`PasswordHasher` de ASP.NET Core) y un solo mensaje de error, para no revelar qué usuarios existen.
+- **PostgreSQL** en desarrollo, pruebas y despliegue: el mismo motor en todas partes y sin costo de licencia. Con EF Core, pasar a SQL Server exige cambiar el proveedor, regenerar las migraciones y adaptar `demo-data.sql`.
+- **Solo el administrador crea usuarios**, y siempre como clientes: la API no permite pedir otro rol.
 - **Organización por función**, sin capas adicionales: son dos operaciones.
 
 ## Límites conocidos
 
-- No hay registro de usuarios, cambio de contraseña ni renovación del token, que dura una hora. Un sistema real usaría un proveedor de identidad.
+- Cada usuario depende del administrador para cambiar su contraseña. Un token ya emitido sigue vigente hasta una hora.
 - Las claves de idempotencia no se depuran.
 - El proceso en segundo plano supone una sola instancia de la API.

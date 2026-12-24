@@ -1,0 +1,64 @@
+<app-header />
+
+<main class="page">
+  <section aria-labelledby="users-title">
+    <div class="list-header">
+      <div>
+        <h1 id="users-title">Usuarios</h1>
+        <p class="intro">Cada persona ingresa con su usuario y su propia contraseña.</p>
+      </div>
+    </div>
+
+    @if (users.error()) {
+      <div class="notice notice-error" role="alert">
+        <strong>No se pudieron cargar los usuarios.</strong>
+        <p>Comprueba tu conexión e inténtalo de nuevo.</p>
+        <button type="button" class="button button-secondary" (click)="users.reload()">
+          Reintentar
+        </button>
+      </div>
+    } @else if (users.hasValue()) {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Usuario</th>
+            <th scope="col">Rol</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users.value(); track user.id) {
+            <tr [class.highlighted]="user.id === createdId()">
+              <td class="name">{{ user.fullName }}</td>
+              <td class="username">{{ user.username }}</td>
+              <td class="role">
+                {{ user.role === 'Admin' ? 'Administrador' : 'Cliente N.° ' + user.customerId }}
+              </td>
+              <td class="actions">
+                <button
+                  type="button"
+                  class="link-button"
+                  [attr.aria-label]="'Cambiar contraseña de ' + user.username"
+                  (click)="selected.set(user)"
+                >
+                  Cambiar contraseña
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="intro" role="status">Cargando usuarios…</p>
+    }
+  </section>
+
+  <aside>
+    @if (selected(); as user) {
+      <app-change-password-form [user]="user" (closed)="selected.set(null)" />
+    } @else {
+      <app-new-user-form (created)="showCreated($event)" />
+    }
+  </aside>
+</main>

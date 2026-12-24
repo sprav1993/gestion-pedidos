@@ -1,12 +1,6 @@
-<header>
-  <p class="brand display">Pedidos <span class="demo-chip">Demo</span></p>
-  <div class="account">
-    <span class="user">{{ session()?.fullName }}</span>
-    <button type="button" class="button button-secondary" (click)="signOut()">Salir</button>
-  </div>
-</header>
+<app-header />
 
-<main>
+<main class="page">
   <app-demo-guide [orderRegistered]="lastResult() !== null" [retryRecognized]="retryRecognized()" />
 
   <section class="order-list" aria-labelledby="orders-title">

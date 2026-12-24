@@ -12,6 +12,7 @@ namespace OrdersApi.Auth;
 public static class AuthSetup
 {
     public const string LoginRateLimit = "login";
+    public const string AdminPolicy = "admin";
 
     public static void AddAuth(this IServiceCollection services)
     {
@@ -33,7 +34,8 @@ public static class AuthSetup
                 };
             });
 
-        services.AddAuthorization();
+        services.AddAuthorizationBuilder()
+            .AddPolicy(AdminPolicy, policy => policy.RequireClaim(ClaimsExtensions.RoleClaim, UserRole.Admin));
         services.AddSingleton<IAuthorizationHandler, CustomerAccessHandler>();
 
         // Frena los intentos de adivinar contraseñas.

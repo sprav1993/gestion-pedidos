@@ -2,10 +2,14 @@ import { Injectable, signal } from '@angular/core';
 
 const SESSION_KEY = 'orders.session';
 
+export type Role = 'Admin' | 'Customer';
+
 /** Lo que devuelve la API al ingresar. Sirve para mostrar datos: quien autoriza es la API. */
 export interface Session {
   accessToken: string;
-  customerId: number;
+  role: Role;
+  /** El administrador no tiene cliente. */
+  customerId: number | null;
   fullName: string;
 }
 
