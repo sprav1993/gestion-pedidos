@@ -10,12 +10,16 @@ describe('authInterceptor', () => {
   let api: HttpTestingController;
 
   beforeEach(() => {
-    sessionStorage.setItem('orders.token', 'token-de-prueba');
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
       ],
+    });
+    TestBed.inject(SessionStore).start({
+      accessToken: 'token-de-prueba',
+      customerId: 15,
+      fullName: 'Persona Evaluadora',
     });
     http = TestBed.inject(HttpClient);
     api = TestBed.inject(HttpTestingController);
@@ -40,7 +44,7 @@ describe('authInterceptor', () => {
     http.get('/api/orders').subscribe({ error: () => undefined });
     api.expectOne('/api/orders').flush(null, { status: 401, statusText: 'Unauthorized' });
 
-    expect(TestBed.inject(SessionStore).token()).toBeNull();
+    expect(TestBed.inject(SessionStore).session()).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { reason: 'expired' } });
   });
 });

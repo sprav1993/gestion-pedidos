@@ -1,39 +1,34 @@
-import { HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { map, Observable, tap } from 'rxjs';
+import { Injectable, signal } from '@angular/core';
 
-const TOKEN_KEY = 'orders.token';
+const SESSION_KEY = 'orders.session';
 
+/** Lo que devuelve la API al ingresar. Sirve para mostrar datos: quien autoriza es la API. */
+export interface Session {
+  accessToken: string;
+  customerId: number;
+  fullName: string;
+}
+
+/** Guarda la sesión mientras la pestaña esté abierta. */
 @Injectable({ providedIn: 'root' })
 export class SessionStore {
-  private readonly http = inject(HttpClient);
-  private readonly _token = signal(sessionStorage.getItem(TOKEN_KEY));
+  private readonly _session = signal(readSession());
+  readonly session = this._session.asReadonly();
 
-  readonly token = this._token.asReadonly();
-  /** Sirve para mostrar y armar la URL. Quien autoriza de verdad es la API. */
-  readonly customerId = computed(() => readCustomerId(this._token()));
-
-  start(customerId: number, accessCode: string): Observable<void> {
-    return this.http.post<{ token: string }>('/api/demo/session', { customerId, accessCode }).pipe(
-      tap(({ token }) => {
-        sessionStorage.setItem(TOKEN_KEY, token);
-        this._token.set(token);
-      }),
-      map(() => undefined),
-    );
+  start(session: Session): void {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    this._session.set(session);
   }
 
   end(): void {
-    sessionStorage.removeItem(TOKEN_KEY);
-    this._token.set(null);
+    sessionStorage.removeItem(SESSION_KEY);
+    this._session.set(null);
   }
 }
 
-function readCustomerId(token: string | null): number | null {
+function readSession(): Session | null {
   try {
-    const payload = token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const id = Number(JSON.parse(atob(payload)).customer_id);
-    return Number.isInteger(id) && id > 0 ? id : null;
+    return JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null');
   } catch {
     return null;
   }

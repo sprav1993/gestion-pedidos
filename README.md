@@ -9,6 +9,7 @@ Requiere el SDK de .NET 10 y Node.js 24.15 o superior (también sirve 22.22.3 o 
 ```
 # Terminal 1: API en http://localhost:5225
 cd backend/src/OrdersApi
+dotnet user-secrets set "Demo:Password" "UNA_CONTRASEÑA"   # solo la primera vez
 dotnet run
 
 # Terminal 2: pantalla en http://localhost:4200
@@ -17,7 +18,14 @@ npm ci
 npm start
 ```
 
-Sin configuración, la API usa el **modo demo**: base SQLite local, datos ficticios e ingreso eligiendo un cliente.
+En desarrollo, la API usa el **modo demo**: una base SQLite local con datos ficticios y dos usuarios que comparten la contraseña de `Demo:Password`.
+
+| Usuario | Pedidos |
+|---|---|
+| `evaluador` | 23 |
+| `cliente` | 3 |
+
+Cada uno ve solo los suyos. La pantalla incluye una guía de tres pasos para probar la demo.
 
 ## Ejecutar con Docker
 
@@ -30,8 +38,8 @@ docker compose up --build
 ## Pruebas
 
 ```
-cd backend && dotnet test       # 19 pruebas
-cd frontend && npm test         # 11 pruebas
+cd backend && dotnet test       # 25 pruebas
+cd frontend && npm test         # 16 pruebas
 ```
 
 Las pruebas de la API usan SQLite. Para correrlas en SQL Server, defina `TEST_SQLSERVER` con una cadena de conexión a un servidor de desarrollo.
@@ -40,7 +48,7 @@ Las pruebas de la API usan SQLite. Para correrlas en SQL Server, defina `TEST_SQ
 
 | Carpeta | Contenido |
 |---|---|
-| `backend/src/OrdersApi` | API: `Orders`, `Data`, `Security` y `Demo` |
+| `backend/src/OrdersApi` | API: `Auth` (ingreso), `Orders`, `Security` (permisos), `Data` y `Demo` |
 | `backend/sql` | Tablas de la API |
 | `backend/tests/OrdersApi.Tests` | Pruebas de integración |
 | `frontend/src/app` | Angular: `core` (sesión), `login` y `orders` |
@@ -49,6 +57,7 @@ Las pruebas de la API usan SQLite. Para correrlas en SQL Server, defina `TEST_SQ
 
 | Solicitud | Respuestas |
 |---|---|
+| `POST /api/auth/login` | 200 con el token, 401 credenciales incorrectas, 429 demasiados intentos |
 | `POST /api/orders` con `Idempotency-Key` | 201 creado o repetido, 400, 409 referencia duplicada, 422 clave usada con otros datos |
 | `GET /api/customers/{id}/orders` | 200, 400, 401 sin token válido, 404 si el cliente no es el del token |
 
@@ -61,7 +70,7 @@ cd backend/src/OrdersApi
 dotnet user-secrets set "ConnectionStrings:Orders" "Server=localhost;Database=OrdersDev;Trusted_Connection=True;TrustServerCertificate=True"
 ```
 
-La base queda vacía: los datos ficticios solo se cargan en SQLite.
+En modo demo se registran los dos usuarios. Los pedidos ficticios solo se cargan en SQLite.
 
 ## Ramas y despliegue continuo
 
@@ -75,11 +84,11 @@ La base queda vacía: los datos ficticios solo se cargan en SQLite.
 
 ## Desplegar la demo
 
-`Dockerfile` genera una sola imagen: la API entrega también el Angular compilado. `render.yaml` la describe para Render. Fuera de Development el modo demo está apagado; para encenderlo se exige `Demo__AccessCode`, de al menos 10 caracteres. `/health` indica si la app está en marcha.
+`Dockerfile` genera una sola imagen: la API entrega también el Angular compilado. `render.yaml` la describe para Render. Fuera de Development el modo demo está apagado; para encenderlo se definen `Demo__Enabled` y `Demo__Password`. `/health` indica si la app está en marcha.
 
 | Variable | Para qué sirve | Dónde vive |
 |---|---|---|
-| `Demo__AccessCode` | Código para entrar a la demo | Render; en local, `.env` |
+| `Demo__Password` | Contraseña de los usuarios de la demo | Render; en local, `.env` |
 | `Jwt__Key` | Firma los tokens | La genera Render; en local, `.env` |
 
 ## Convenciones de nombres
@@ -96,7 +105,7 @@ El código está en inglés. Los textos de pantalla, los comentarios y la docume
 | Rutas de la API | Sustantivos en plural | `/api/customers/{id}/orders` |
 | Tablas y columnas | PascalCase, tablas en plural | `Orders.CustomerId` |
 | Índices y claves | `PK_`, `FK_`, `IX_` | `IX_Orders_CustomerId_Reference` |
-| Variables de entorno | `Sección__Clave` en .NET; `MAYUSCULAS` en `.env` | `Demo__AccessCode`, `JWT_KEY` |
+| Variables de entorno | `Sección__Clave` en .NET; `MAYUSCULAS` en `.env` | `Demo__Password`, `JWT_KEY` |
 | Ramas | `tipo/descripcion-corta` | `feature/date-filter`, `fix/order-total` |
 | Commits | [Conventional Commits](https://www.conventionalcommits.org/es/) | `feat: agregar filtro por fecha` |
 
@@ -107,10 +116,11 @@ El código está en inglés. Los textos de pantalla, los comentarios y la docume
 - **La base de datos decide los duplicados** con una restricción `UNIQUE`; pedido y clave de idempotencia se guardan en la misma transacción.
 - **El navegador conserva la clave** mientras no haya respuesta definitiva, así un reintento no duplica.
 - **404 en lugar de 403** al pedir datos ajenos, para no revelar si existen.
+- **Contraseñas con hash** (`PasswordHasher` de ASP.NET Core) y un solo mensaje de error, para no revelar qué usuarios existen.
 - **Organización por función**, sin capas adicionales: son dos operaciones.
 
 ## Límites conocidos
 
-- El ingreso es de demostración; un sistema real usaría un proveedor de identidad.
+- No hay registro de usuarios, cambio de contraseña ni renovación del token, que dura una hora. Un sistema real usaría un proveedor de identidad.
 - Las claves de idempotencia no se depuran.
 - El proceso en segundo plano supone una sola instancia de la API.

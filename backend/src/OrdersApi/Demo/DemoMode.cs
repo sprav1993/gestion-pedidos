@@ -1,35 +1,23 @@
-using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
 using OrdersApi.Data;
-using OrdersApi.Security;
 
 namespace OrdersApi.Demo;
 
 /// <summary>
-/// Permite probar la solución con datos ficticios. Está activo en Development y, fuera de ahí,
-/// solo si se define Demo:Enabled junto con un código de acceso.
+/// Prepara una base con usuarios y pedidos ficticios. Está activo en Development y, fuera de ahí,
+/// solo si se define Demo:Enabled. El ingreso es el mismo que usaría un usuario real; la contraseña
+/// llega por configuración.
 /// </summary>
 public static class DemoMode
 {
     public const string DatabasePathKey = "Demo:DatabasePath";
 
-    private const string AccessCodeKey = "Demo:AccessCode";
-    private const string LoginRateLimit = "demo-login";
-    private static readonly int[] DemoCustomerIds = [15, 16];
+    private const string PasswordKey = "Demo:Password";
 
-    public static bool IsEnabled(IHostEnvironment environment, IConfiguration config)
-    {
-        if (environment.IsDevelopment()) return true;
-        if (!config.GetValue<bool>("Demo:Enabled")) return false;
-        if (config[AccessCodeKey] is not { Length: >= 10 })
-            throw new InvalidOperationException($"Fuera de Development, '{AccessCodeKey}' debe tener al menos 10 caracteres.");
-        return true;
-    }
+    public static bool IsEnabled(IHostEnvironment environment, IConfiguration config) =>
+        environment.IsDevelopment() || config.GetValue<bool>("Demo:Enabled");
 
     /// <summary>Completa la configuración que falte: base SQLite local y clave JWT aleatoria.</summary>
     public static void AddDemoMode(this WebApplicationBuilder builder)
@@ -37,59 +25,35 @@ public static class DemoMode
         if (string.IsNullOrEmpty(builder.Configuration["Jwt:Key"]))
             builder.Configuration["Jwt:Key"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
-        if (string.IsNullOrEmpty(builder.Configuration["ConnectionStrings:Orders"])
-            && string.IsNullOrEmpty(builder.Configuration[DatabasePathKey]))
+        if (string.IsNullOrEmpty(builder.Configuration[DatabasePathKey]))
             builder.Configuration[DatabasePathKey] = Path.Combine(builder.Environment.ContentRootPath, "orders-demo.db");
-
-        // Frena los intentos de adivinar el código.
-        builder.Services.AddRateLimiter(options =>
-        {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddFixedWindowLimiter(LoginRateLimit, limiter =>
-            {
-                limiter.PermitLimit = 20;
-                limiter.Window = TimeSpan.FromMinutes(1);
-            });
-        });
     }
 
-    /// <summary>Crea y llena la base SQLite, y habilita el ingreso de prueba.</summary>
-    public static void UseDemoMode(this WebApplication app)
+    /// <summary>Crea la base SQLite si no existe y registra los usuarios de la demo.</summary>
+    public static void SeedDemoData(this WebApplication app)
     {
-        using (var scope = app.Services.CreateScope())
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OrdersDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
+
+        if (db.Database.IsSqlite() && db.Database.EnsureCreated())
+            SeedOrders(db);
+
+        // Dos usuarios, para comprobar que cada uno ve solo sus pedidos.
+        var password = app.Configuration.GetRequired(PasswordKey);
+        SaveUser("evaluador", "Evaluador", 15);
+        SaveUser("cliente", "Cliente de prueba", 16);
+        db.SaveChanges();
+
+        void SaveUser(string username, string fullName, int customerId)
         {
-            var db = scope.ServiceProvider.GetRequiredService<OrdersDbContext>();
-            if (db.Database.IsSqlite() && db.Database.EnsureCreated())
-                SeedOrders(db);
+            var user = db.Users.SingleOrDefault(u => u.Username == username)
+                ?? db.Users.Add(new User { Username = username, FullName = fullName }).Entity;
+            user.FullName = fullName;
+            user.CustomerId = customerId;
+            user.PasswordHash = hasher.HashPassword(user, password);
         }
-
-        app.UseRateLimiter();
-        app.MapPost("/api/demo/session", (DemoSessionRequest request, IConfiguration config) =>
-        {
-            if (!IsValidAccessCode(request.AccessCode, config[AccessCodeKey]))
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            return DemoCustomerIds.Contains(request.CustomerId)
-                ? Results.Ok(new { token = CreateToken(request.CustomerId, config) })
-                : Results.NotFound();
-        }).RequireRateLimiting(LoginRateLimit);
     }
-
-    /// <summary>Compara en tiempo constante. Sin código configurado (solo en Development) deja entrar.</summary>
-    private static bool IsValidAccessCode(string? received, string? expected) =>
-        string.IsNullOrEmpty(expected) || CryptographicOperations.FixedTimeEquals(
-            SHA256.HashData(Encoding.UTF8.GetBytes(received ?? "")),
-            SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
-
-    private static string CreateToken(int customerId, IConfiguration config) =>
-        new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
-        {
-            Issuer = config["Jwt:Issuer"],
-            Audience = config["Jwt:Audience"],
-            Expires = DateTime.UtcNow.AddHours(1),
-            Subject = new ClaimsIdentity([new Claim(ClaimsExtensions.CustomerIdClaim, customerId.ToString())]),
-            SigningCredentials = new SigningCredentials(
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!)), SecurityAlgorithms.HmacSha256)
-        });
 
     private static void SeedOrders(OrdersDbContext db)
     {
@@ -107,6 +71,4 @@ public static class DemoMode
         }
         db.SaveChanges();
     }
-
-    private record DemoSessionRequest(int CustomerId, string? AccessCode);
 }

@@ -1,32 +1,77 @@
+<header>
+  <div>
+    <p class="demo-label">Demo · Prueba técnica para</p>
+    <img src="viktalea-logo.svg" alt="Viktalea" width="2650" height="676" />
+  </div>
+  <div class="pitch">
+    <p class="display">Cada pedido, una sola vez.</p>
+    <p>Regístralo y sigue su estado. Si la conexión falla, reintenta: no se duplicará.</p>
+  </div>
+</header>
+
 <main>
-  <h1>Pedidos</h1>
-  <p class="intro">Elige un cliente para entrar. Cada uno ve solo sus propios pedidos.</p>
+  <h1>Ingresa a tus pedidos</h1>
+  <p class="intro">Usa el usuario y la contraseña que recibiste.</p>
+
+  <form [formGroup]="form" (ngSubmit)="login()" novalidate>
+    @let username = form.controls.username;
+    <div class="field">
+      <label for="username">Usuario</label>
+      <input
+        id="username"
+        type="text"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        formControlName="username"
+        aria-describedby="username-error"
+        [attr.aria-invalid]="username.touched && username.invalid"
+      />
+      <p id="username-error" class="field-error">
+        @if (username.touched && username.invalid) {
+          Escribe tu usuario.
+        }
+      </p>
+    </div>
+
+    @let password = form.controls.password;
+    <div class="field">
+      <label for="password">Contraseña</label>
+      <div class="password">
+        <input
+          id="password"
+          [type]="passwordVisible() ? 'text' : 'password'"
+          autocomplete="current-password"
+          formControlName="password"
+          aria-describedby="password-error"
+          [attr.aria-invalid]="password.touched && password.invalid"
+        />
+        <button
+          type="button"
+          aria-label="Mostrar contraseña"
+          [attr.aria-pressed]="passwordVisible()"
+          (click)="passwordVisible.set(!passwordVisible())"
+        >
+          {{ passwordVisible() ? 'Ocultar' : 'Mostrar' }}
+        </button>
+      </div>
+      <p id="password-error" class="field-error">
+        @if (password.touched && password.invalid) {
+          Escribe tu contraseña.
+        }
+      </p>
+    </div>
+
+    <button type="submit" class="button button-primary" [disabled]="sending()">
+      {{ sending() ? 'Ingresando…' : 'Ingresar' }}
+    </button>
+  </form>
 
   @if (error(); as message) {
     <p class="notice notice-error" role="alert">{{ message }}</p>
   } @else if (reason() === 'expired') {
-    <p class="notice notice-warning" role="status">Tu sesión venció. Vuelve a entrar.</p>
+    <p class="notice notice-warning" role="status">Tu sesión venció. Vuelve a ingresar.</p>
   }
 
-  <div class="access-code" [hidden]="!needsAccessCode()">
-    <label for="access-code">Código de acceso</label>
-    <input #accessCode id="access-code" type="password" autocomplete="off" />
-  </div>
-
-  <ul>
-    @for (customer of customers; track customer.id) {
-      <li>
-        <button
-          type="button"
-          [disabled]="signingIn()"
-          (click)="signIn(customer.id, accessCode.value.trim())"
-        >
-          <span class="customer-name">{{ customer.name }}</span>
-          <span class="customer-id">Cliente {{ customer.id }}</span>
-        </button>
-      </li>
-    }
-  </ul>
-
-  <p class="footnote">Demostración con datos ficticios.</p>
+  <p class="footnote">Datos ficticios. No es un sitio oficial de Viktalea.</p>
 </main>

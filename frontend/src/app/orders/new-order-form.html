@@ -1,5 +1,6 @@
 <section aria-labelledby="new-order-title">
   <h2 id="new-order-title">Nuevo pedido</h2>
+  <p class="hint">La referencia identifica tu pedido y no se puede repetir.</p>
 
   <form [formGroup]="form" (ngSubmit)="register()" novalidate>
     @let reference = form.controls.reference;
@@ -26,17 +27,20 @@
     @let total = form.controls.total;
     <div class="field">
       <label for="total">Total en soles</label>
-      <input
-        id="total"
-        type="number"
-        inputmode="decimal"
-        step="0.01"
-        min="0.01"
-        placeholder="0.00"
-        formControlName="total"
-        aria-describedby="total-error"
-        [attr.aria-invalid]="total.touched && total.invalid"
-      />
+      <div class="money">
+        <span aria-hidden="true">S/</span>
+        <input
+          id="total"
+          type="number"
+          inputmode="decimal"
+          step="0.01"
+          min="0.01"
+          placeholder="0.00"
+          formControlName="total"
+          aria-describedby="total-error"
+          [attr.aria-invalid]="total.touched && total.invalid"
+        />
+      </div>
       <p id="total-error" class="field-error">
         @if (total.touched && total.invalid) {
           @if (total.hasError('required') || total.hasError('min')) {
@@ -63,14 +67,15 @@
       <div class="notice notice-success">
         @if (r.replayed) {
           <strong>No se duplicó.</strong>
-          <p>La API reconoció el reintento y devolvió el mismo pedido N.° {{ r.order.id }}.</p>
+          <p>El sistema reconoció el reintento y devolvió el mismo pedido N.° {{ r.order.id }}.</p>
         } @else {
           <strong>Pedido N.° {{ r.order.id }} registrado.</strong>
           <p>{{ r.order.reference }}, {{ r.order.total | currency: 'PEN' : 'symbol-narrow' }}</p>
         }
-        <button type="button" class="link-button" (click)="resubmitLast()">
+        <button type="button" class="link-button" [disabled]="sending()" (click)="resubmitLast()">
           Enviar otra vez la misma solicitud
         </button>
+        <p class="hint">Pruébalo: no se creará otro pedido.</p>
       </div>
     }
   </div>

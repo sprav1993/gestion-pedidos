@@ -25,6 +25,7 @@
               }
             ],
             "styles": [
+              "@fontsource/poppins/latin-600.css",
               "src/styles.css"
             ]
           },

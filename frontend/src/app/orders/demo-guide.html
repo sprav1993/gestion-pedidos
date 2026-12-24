@@ -1,0 +1,33 @@
+<details open>
+  <summary><h2>Prueba la demo en 3 pasos</h2></summary>
+  <ol>
+    <li [class.done]="orderRegistered()">
+      <h3>
+        Registra un pedido
+        @if (orderRegistered()) {
+          <span class="done-label">Listo</span>
+        }
+      </h3>
+      <p>Escribe una referencia, como COMPRA-1, y un monto. Aparecerá primero en la lista.</p>
+    </li>
+    <li [class.done]="retryRecognized()">
+      <h3>
+        Envíalo otra vez
+        @if (retryRecognized()) {
+          <span class="done-label">Listo</span>
+        }
+      </h3>
+      <p>
+        Usa el enlace que aparece bajo el formulario. Imita un reintento por mala conexión: no se
+        creará otro pedido.
+      </p>
+    </li>
+    <li>
+      <h3>Cambia de usuario</h3>
+      <p>
+        Sal e ingresa con la otra cuenta, <strong>evaluador</strong> o <strong>cliente</strong>.
+        Cada una ve solo sus pedidos.
+      </p>
+    </li>
+  </ol>
+</details>

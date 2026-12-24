@@ -6,7 +6,7 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       Demo__Enabled: "true"
-      Demo__AccessCode: ${DEMO_ACCESS_CODE:?Copia .env.example como .env y completa los valores}
+      Demo__Password: ${DEMO_PASSWORD:?Copia .env.example como .env y completa los valores}
       Jwt__Key: ${JWT_KEY:?Copia .env.example como .env y completa los valores}
 
   # Opcional, para correr las pruebas en SQL Server:

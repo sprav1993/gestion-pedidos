@@ -1,32 +1,44 @@
 <header>
-  <span class="brand">Pedidos</span>
+  <p class="brand display">Pedidos <span class="demo-chip">Demo</span></p>
   <div class="account">
-    <span>{{ name() }}</span>
+    <span class="user">{{ session()?.fullName }}</span>
     <button type="button" class="button button-secondary" (click)="signOut()">Salir</button>
   </div>
 </header>
 
 <main>
+  <app-demo-guide [orderRegistered]="lastResult() !== null" [retryRecognized]="retryRecognized()" />
+
   <section class="order-list" aria-labelledby="orders-title">
     <div class="list-header">
-      <h1 id="orders-title">Tus pedidos</h1>
+      <div>
+        <h1 id="orders-title">Tus pedidos</h1>
+        <p class="intro">Del más reciente al más antiguo.</p>
+      </div>
       <button
         type="button"
         class="button button-secondary"
         [disabled]="orders.isLoading()"
         (click)="orders.reload()"
       >
-        Actualizar
+        {{ orders.isLoading() ? 'Actualizando…' : 'Actualizar' }}
       </button>
     </div>
 
     @if (orders.error()) {
-      <p class="notice notice-error" role="alert">
-        No se pudieron cargar los pedidos. Comprueba la conexión y pulsa Actualizar.
-      </p>
+      <div class="notice notice-error" role="alert">
+        <strong>No se pudieron cargar los pedidos.</strong>
+        <p>Comprueba tu conexión e inténtalo de nuevo.</p>
+        <button type="button" class="button button-secondary" (click)="orders.reload()">
+          Reintentar
+        </button>
+      </div>
     } @else if (orders.hasValue()) {
       @let currentPage = orders.value();
-      <app-order-table [orders]="currentPage.items" />
+      <app-order-table
+        [orders]="currentPage.items"
+        [highlightedId]="lastResult()?.order?.id ?? null"
+      />
 
       @if (page() > 1 || currentPage.hasMore) {
         <nav aria-label="Páginas de pedidos">
@@ -50,9 +62,14 @@
         </nav>
       }
     } @else {
-      <p class="loading" role="status">Cargando pedidos…</p>
+      <div class="loading" role="status">
+        <span class="visually-hidden">Cargando pedidos…</span>
+        @for (row of placeholderRows; track $index) {
+          <div class="placeholder"></div>
+        }
+      </div>
     }
   </section>
 
-  <app-new-order-form (registered)="showLatest()" />
+  <app-new-order-form (registered)="showRegistered($event)" />
 </main>

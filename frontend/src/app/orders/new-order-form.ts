@@ -27,7 +27,7 @@ export class NewOrderForm {
   private readonly ordersApi = inject(OrdersApi);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  readonly registered = output();
+  readonly registered = output<RegistrationResult>();
 
   protected readonly form = this.fb.group({
     reference: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(50)]],
@@ -81,7 +81,7 @@ export class NewOrderForm {
           this.lastSubmission = submission;
           this.result.set(result);
           this.form.reset();
-          this.registered.emit();
+          this.registered.emit(result);
         },
         error: (error: unknown) => {
           const rejection = toRejectionMessage(error);

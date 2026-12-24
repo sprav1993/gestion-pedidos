@@ -10,4 +10,5 @@ import { Order } from './order';
 })
 export class OrderTable {
   readonly orders = input.required<Order[]>();
+  readonly highlightedId = input<number | null>(null);
 }

@@ -6,6 +6,7 @@ public class OrdersDbContext(DbContextOptions<OrdersDbContext> options) : DbCont
 {
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<IdempotencyKey> IdempotencyKeys => Set<IdempotencyKey>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -21,6 +22,14 @@ public class OrdersDbContext(DbContextOptions<OrdersDbContext> options) : DbCont
             // Última barrera contra duplicados, aunque dos solicitudes lleguen a la vez.
             order.HasIndex(o => new { o.CustomerId, o.Reference }).IsUnique();
             order.HasIndex(o => new { o.CustomerId, o.CreatedAt, o.Id }).IsDescending(false, true, true);
+        });
+
+        modelBuilder.Entity<User>(user =>
+        {
+            user.Property(u => u.Username).HasMaxLength(50);
+            user.Property(u => u.FullName).HasMaxLength(100);
+            user.Property(u => u.PasswordHash).HasMaxLength(200).IsUnicode(false);
+            user.HasIndex(u => u.Username).IsUnique();
         });
 
         modelBuilder.Entity<IdempotencyKey>(key =>

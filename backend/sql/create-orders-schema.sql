@@ -24,6 +24,16 @@ CREATE TABLE [IdempotencyKeys] (
 );
 GO
 
+CREATE TABLE [Users] (
+    [Id] int NOT NULL IDENTITY,
+    [Username] nvarchar(50) NOT NULL,
+    [FullName] nvarchar(100) NOT NULL,
+    [PasswordHash] varchar(200) NOT NULL,
+    [CustomerId] int NOT NULL,
+    CONSTRAINT [PK_Users] PRIMARY KEY ([Id])
+);
+GO
+
 CREATE INDEX [IX_IdempotencyKeys_OrderId] ON [IdempotencyKeys] ([OrderId]);
 GO
 
@@ -33,3 +43,5 @@ GO
 CREATE UNIQUE INDEX [IX_Orders_CustomerId_Reference] ON [Orders] ([CustomerId], [Reference]);
 GO
 
+CREATE UNIQUE INDEX [IX_Users_Username] ON [Users] ([Username]);
+GO

@@ -8,8 +8,13 @@ header {
   color: #fff;
 }
 .brand {
-  font-size: 1.15rem;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.2rem;
+}
+.user {
+  overflow-wrap: anywhere;
 }
 .account {
   display: flex;
@@ -28,7 +33,7 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 21rem;
   align-items: start;
-  gap: 2.5rem;
+  gap: 2rem 2.5rem;
   max-width: 76rem;
   margin: 0 auto;
   padding: 2rem clamp(1rem, 4vw, 2.5rem) 3rem;
@@ -39,6 +44,10 @@ main {
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1.25rem;
+}
+.intro {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
 }
 nav {
   display: flex;
@@ -51,16 +60,41 @@ nav {
 .order-list {
   min-height: 32rem;
 }
+.notice .button {
+  margin-top: 0.75rem;
+  color: var(--text);
+}
 .loading {
-  padding: 2rem 0;
-  color: var(--text-muted);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.placeholder {
+  height: 3.2rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(var(--brand-soft) 0 0) 1rem center / calc(100% - 2rem) 0.8rem
+    no-repeat;
+  animation: pulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+app-demo-guide {
+  grid-column: 1 / -1;
+}
+app-new-order-form {
+  position: sticky;
+  top: 1.5rem;
 }
 @media (max-width: 56rem) {
   main {
     grid-template-columns: minmax(0, 1fr);
   }
   app-new-order-form {
-    order: -1;
+    position: static;
+    grid-row: 2;
   }
   .order-list {
     min-height: 0;

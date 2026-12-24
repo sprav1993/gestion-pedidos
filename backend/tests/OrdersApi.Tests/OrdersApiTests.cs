@@ -13,6 +13,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using OrdersApi.Auth;
 using OrdersApi.Data;
 using OrdersApi.Orders;
 
@@ -21,6 +22,7 @@ namespace OrdersApi.Tests;
 public sealed class OrdersApiTests : IDisposable
 {
     private const string JwtKey = "clave-solo-para-pruebas-de-32-bytes-o-mas";
+    private const string DemoPassword = "contraseña-de-prueba";
     private readonly TestDatabase _database = new();
     private readonly WebApplicationFactory<Program> _api;
 
@@ -192,41 +194,80 @@ public sealed class OrdersApiTests : IDisposable
         Assert.Equal([true, true, false], pages.Select(p => p.HasMore));
     }
 
-    // ---------- Modo demo ----------
+    // ---------- Ingreso ----------
 
     [Fact]
-    public async Task DemoSession_InProductionWhenDisabled_Returns404()
+    public async Task Login_WithValidCredentials_ReturnsTokenLimitedToOwnCustomer()
     {
-        var response = await _api.CreateClient().PostAsJsonAsync("/api/demo/session", new { customerId = 15 });
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task DemoSession_WhenPublic_RequiresAccessCode()
-    {
-        await using var demo = _api.WithWebHostBuilder(web =>
-        {
-            web.UseSetting("Demo:Enabled", "true");
-            web.UseSetting("Demo:AccessCode", "codigo-de-prueba");
-        });
+        await using var demo = CreateDemoApi();
         var http = demo.CreateClient();
 
-        async Task<HttpStatusCode> LoginAsync(string? accessCode) =>
-            (await http.PostAsJsonAsync("/api/demo/session", new { customerId = 15, accessCode })).StatusCode;
+        var response = await PostLoginAsync(http, " Evaluador ", DemoPassword);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var login = (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
+        Assert.Equal((15, "Evaluador"), (login.CustomerId, login.FullName));
 
-        Assert.Equal(HttpStatusCode.Forbidden, await LoginAsync(null));
-        Assert.Equal(HttpStatusCode.Forbidden, await LoginAsync("otro-codigo"));
-        Assert.Equal(HttpStatusCode.OK, await LoginAsync("codigo-de-prueba"));
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/api/customers/15/orders")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/customers/16/orders")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("evaluador", "otra-contraseña")]
+    [InlineData("no-existe", DemoPassword)]
+    [InlineData("evaluador", "")]
+    [InlineData(null, null)]
+    public async Task Login_WithInvalidCredentials_Returns401(string? username, string? password)
+    {
+        await using var demo = CreateDemoApi();
+        var response = await PostLoginAsync(demo.CreateClient(), username, password);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public void DemoMode_WhenPublicWithoutAccessCode_FailsToStart()
+    public async Task Login_WithTooManyAttempts_Returns429()
     {
-        using var demo = _api.WithWebHostBuilder(web => web.UseSetting("Demo:Enabled", "true"));
+        var http = _api.CreateClient();
+        for (var i = 0; i < 20; i++)
+            await PostLoginAsync(http, "evaluador", "");
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await PostLoginAsync(http, "evaluador", "")).StatusCode);
+    }
+
+    [Fact]
+    public async Task DemoMode_WhenEnabled_StoresHashedPasswords()
+    {
+        await using var demo = CreateDemoApi();
+        using var scope = demo.Services.CreateScope();
+        var users = await scope.ServiceProvider.GetRequiredService<OrdersDbContext>().Users.ToListAsync();
+        Assert.Equal(2, users.Count);
+        Assert.All(users, u => Assert.DoesNotContain(DemoPassword, u.PasswordHash));
+    }
+
+    [Fact]
+    public async Task DemoMode_InProductionByDefault_CreatesNoUsers()
+    {
+        using var scope = _api.Services.CreateScope();
+        Assert.False(await scope.ServiceProvider.GetRequiredService<OrdersDbContext>().Users.AnyAsync());
+    }
+
+    [Fact]
+    public void DemoMode_WithoutPassword_FailsToStart()
+    {
+        using var demo = CreateDemoApi(password: "");
         Assert.Throws<InvalidOperationException>(() => demo.CreateClient());
     }
 
     // ---------- Ayudas ----------
+
+    private WebApplicationFactory<Program> CreateDemoApi(string password = DemoPassword) =>
+        _api.WithWebHostBuilder(web =>
+        {
+            web.UseSetting("Demo:Enabled", "true");
+            web.UseSetting("Demo:Password", password);
+        });
+
+    private static Task<HttpResponseMessage> PostLoginAsync(HttpClient http, string? username, string? password) =>
+        http.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password));
 
     private HttpClient CreateCustomerClient(int customerId, string key = JwtKey, DateTime? expiresAt = null)
     {

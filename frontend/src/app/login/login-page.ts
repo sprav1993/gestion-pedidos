@@ -1,54 +1,63 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { DEMO_CUSTOMERS } from '../core/demo-customers';
+import { AuthApi } from '../core/auth-api';
 import { SessionStore } from '../core/session-store';
 
 @Component({
   selector: 'app-login-page',
+  imports: [ReactiveFormsModule],
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
 })
 export class LoginPage {
-  private readonly session = inject(SessionStore);
+  private readonly authApi = inject(AuthApi);
+  private readonly sessionStore = inject(SessionStore);
   private readonly router = inject(Router);
 
   /** Llega desde la URL: /login?reason=expired */
   readonly reason = input<string>();
 
-  protected readonly customers = DEMO_CUSTOMERS;
-  protected readonly signingIn = signal(false);
-  protected readonly needsAccessCode = signal(false);
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    username: ['', Validators.required],
+    password: ['', Validators.required],
+  });
+
+  protected readonly passwordVisible = signal(false);
+  protected readonly sending = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  protected signIn(customerId: number, accessCode: string): void {
-    if (this.signingIn()) return;
-    this.signingIn.set(true);
+  protected login(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.sending()) return;
+    this.sending.set(true);
     this.error.set(null);
 
-    this.session
-      .start(customerId, accessCode)
-      .pipe(finalize(() => this.signingIn.set(false)))
+    this.authApi
+      .login(this.form.getRawValue())
+      .pipe(finalize(() => this.sending.set(false)))
       .subscribe({
-        next: () => void this.router.navigate(['/orders']),
-        error: (error: unknown) => this.showError(error, accessCode),
+        next: (session) => {
+          this.sessionStore.start(session);
+          void this.router.navigate(['/orders']);
+        },
+        error: (error: unknown) => {
+          this.form.controls.password.reset();
+          this.error.set(toLoginMessage(error));
+        },
       });
   }
+}
 
-  private showError(error: unknown, accessCode: string): void {
-    const status = error instanceof HttpErrorResponse ? error.status : 0;
-    if (status === 403) {
-      this.needsAccessCode.set(true);
-      this.error.set(
-        accessCode
-          ? 'El código no es correcto.'
-          : 'Escribe el código de acceso y elige un cliente.',
-      );
-    } else if (status === 429) {
-      this.error.set('Demasiados intentos. Espera un minuto y vuelve a probar.');
-    } else {
-      this.error.set('La API no responde. Puede estar iniciando: espera un minuto y reintenta.');
-    }
+function toLoginMessage(error: unknown): string {
+  switch (error instanceof HttpErrorResponse ? error.status : 0) {
+    case 401:
+      return 'Usuario o contraseña incorrectos.';
+    case 429:
+      return 'Demasiados intentos. Espera un minuto y vuelve a probar.';
+    default:
+      return 'El servidor no responde. Puede estar iniciando: espera un minuto y reintenta.';
   }
 }

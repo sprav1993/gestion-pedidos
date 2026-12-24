@@ -1,5 +1,8 @@
 @if (orders().length === 0) {
-  <p class="empty">Todavía no tienes pedidos. Registra el primero con el formulario.</p>
+  <div class="empty">
+    <h2>Aún no tienes pedidos</h2>
+    <p>Registra el primero con el formulario y aparecerá aquí.</p>
+  </div>
 } @else {
   <table>
     <thead>
@@ -12,7 +15,7 @@
     </thead>
     <tbody>
       @for (order of orders(); track order.id) {
-        <tr>
+        <tr [class.highlighted]="order.id === highlightedId()">
           <td class="reference">{{ order.reference }}</td>
           <td class="date">{{ order.createdAt | date: 'd MMM y, HH:mm' }}</td>
           <td class="status">
