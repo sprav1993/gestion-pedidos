@@ -19,6 +19,8 @@
       </button>
     </div>
 
+    <app-order-filters [filter]="filter()" (changed)="applyFilter($event)" />
+
     @if (orders.error()) {
       <div class="notice notice-error" role="alert">
         <strong>No se pudieron cargar los pedidos.</strong>
@@ -31,6 +33,7 @@
       @let currentPage = orders.value();
       <app-order-table
         [orders]="currentPage.items"
+        [filtered]="filtered()"
         [highlightedId]="lastResult()?.order?.id ?? null"
       />
 
@@ -40,7 +43,7 @@
             type="button"
             class="button button-secondary"
             [disabled]="page() === 1"
-            (click)="page.set(page() - 1)"
+            (click)="goToPage(page() - 1)"
           >
             Anterior
           </button>
@@ -49,7 +52,7 @@
             type="button"
             class="button button-secondary"
             [disabled]="!currentPage.hasMore"
-            (click)="page.set(page() + 1)"
+            (click)="goToPage(page() + 1)"
           >
             Siguiente
           </button>

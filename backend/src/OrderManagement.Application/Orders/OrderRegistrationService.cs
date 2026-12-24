@@ -17,7 +17,7 @@ public class OrderRegistrationService(IOrderRepository orders, TimeProvider cloc
         if (await FindExistingAsync(customerId, key, reference, hash, ct) is { } existing)
             return existing;
 
-        var order = new Order(customerId, reference, total, GetCurrentTime());
+        var order = new Order(customerId, reference, total, clock.GetDatabaseNow());
         var added = await orders.TryAddAsync(
             new IdempotencyKey { CustomerId = customerId, Key = key, RequestHash = hash, Order = order }, ct);
         if (added)
@@ -43,13 +43,6 @@ public class OrderRegistrationService(IOrderRepository orders, TimeProvider cloc
         }
 
         return referenceExists ? new(RegistrationOutcome.DuplicateReference) : null;
-    }
-
-    /// <summary>PostgreSQL guarda microsegundos. Se recorta aquí para que un reintento devuelva la misma fecha.</summary>
-    private DateTime GetCurrentTime()
-    {
-        var now = clock.GetUtcNow().UtcDateTime;
-        return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
     }
 
     private static string ComputeHash(string reference, decimal total)

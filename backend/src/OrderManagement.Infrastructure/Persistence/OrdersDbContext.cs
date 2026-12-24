@@ -17,6 +17,8 @@ public class OrdersDbContext(DbContextOptions<OrdersDbContext> options) : DbCont
             order.Property(o => o.Reference).HasMaxLength(Order.MaxReferenceLength);
             order.Property(o => o.Status).HasMaxLength(20);
             order.Property(o => o.Total).HasPrecision(18, 2);
+            // Columna xmin: PostgreSQL ya la tiene en toda tabla. Equivale a rowversion de SQL Server.
+            order.Property(o => o.Version).IsRowVersion();
             // Última barrera contra duplicados, aunque dos solicitudes lleguen a la vez.
             order.HasIndex(o => new { o.CustomerId, o.Reference }).IsUnique();
             order.HasIndex(o => new { o.CustomerId, o.CreatedAt, o.Id }).IsDescending(false, true, true);

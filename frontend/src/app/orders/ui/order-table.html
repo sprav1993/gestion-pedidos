@@ -1,7 +1,12 @@
 @if (orders().length === 0) {
   <div class="empty">
-    <h2>Aún no tienes pedidos</h2>
-    <p>Registra el primero con el formulario y aparecerá aquí.</p>
+    @if (filtered()) {
+      <h2>Ningún pedido coincide</h2>
+      <p>Prueba con otra referencia u otro estado.</p>
+    } @else {
+      <h2>Aún no tienes pedidos</h2>
+      <p>Registra el primero con el formulario y aparecerá aquí.</p>
+    }
   </div>
 } @else {
   <table class="data-table">
@@ -16,14 +21,14 @@
     <tbody>
       @for (order of orders(); track order.id) {
         <tr [class.highlighted]="order.id === highlightedId()">
-          <td class="reference">{{ order.reference }}</td>
+          <td class="reference">
+            <a [routerLink]="['/orders', order.id]" queryParamsHandling="preserve">{{
+              order.reference
+            }}</a>
+          </td>
           <td class="date">{{ order.createdAt | date: 'd MMM y, HH:mm' }}</td>
           <td class="status">
-            @if (order.status === 'Processed') {
-              <span class="badge badge-processed">Procesado</span>
-            } @else {
-              <span class="badge badge-pending">Pendiente</span>
-            }
+            <app-order-status-badge [status]="order.status" />
           </td>
           <td class="amount">{{ order.total | currency: 'PEN' : 'symbol-narrow' }}</td>
         </tr>

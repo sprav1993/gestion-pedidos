@@ -52,8 +52,13 @@ h1 {
 h2 {
   font-size: 1.25rem;
 }
+a {
+  color: var(--brand-light);
+  text-underline-offset: 0.2em;
+}
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -112,14 +117,16 @@ button:disabled {
 label {
   font-weight: 600;
 }
-input {
+input,
+select {
   width: 100%;
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--border-strong);
   border-radius: calc(var(--radius) / 2);
   background: #fff;
 }
-input:hover {
+input:hover,
+select:hover {
   border-color: var(--brand);
 }
 input::placeholder {
@@ -127,6 +134,25 @@ input::placeholder {
 }
 input[aria-invalid='true'] {
   border-color: var(--error);
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 6rem;
+}
+.password button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  padding: 0 0.9rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.password button:hover {
+  color: var(--brand);
 }
 .field-error {
   min-height: 1.4rem;

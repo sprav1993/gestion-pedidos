@@ -1,0 +1,43 @@
+main {
+  display: grid;
+  gap: 1rem;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+}
+.back {
+  justify-self: start;
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+h1 {
+  overflow-wrap: anywhere;
+}
+h2 {
+  margin-top: 1.5rem;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+}
+dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+dd {
+  margin: 0;
+  font-weight: 600;
+}
+.confirm {
+  margin-top: 1rem;
+}
+.button-danger {
+  background: var(--error);
+  color: #fff;
+}

@@ -1,12 +1,13 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { PasswordToggle } from '../../shared/ui/password-toggle';
 import { UsersApi } from '../data-access/users-api';
 import { MIN_PASSWORD_LENGTH, User } from '../models/user';
 
 @Component({
   selector: 'app-change-password-form',
-  imports: [ReactiveFormsModule],
+  imports: [PasswordToggle, ReactiveFormsModule],
   templateUrl: './change-password-form.html',
   styleUrl: './change-password-form.css',
 })

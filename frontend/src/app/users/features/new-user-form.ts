@@ -2,12 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { PasswordToggle } from '../../shared/ui/password-toggle';
 import { UsersApi } from '../data-access/users-api';
 import { MIN_PASSWORD_LENGTH, User } from '../models/user';
 
 @Component({
   selector: 'app-new-user-form',
-  imports: [ReactiveFormsModule],
+  imports: [PasswordToggle, ReactiveFormsModule],
   templateUrl: './new-user-form.html',
 })
 export class NewUserForm {

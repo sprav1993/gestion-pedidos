@@ -48,6 +48,13 @@ describe('NewUserForm', () => {
     expect(element.querySelector<HTMLInputElement>('#password')!.value).toBe('');
   });
 
+  it('oculta la contraseña hasta que se pide verla', () => {
+    const password = element.querySelector<HTMLInputElement>('#password')!;
+    expect(password.type).toBe('password');
+    element.querySelector<HTMLButtonElement>('app-password-toggle button')!.click();
+    expect(password.type).toBe('text');
+  });
+
   it('avisa si el usuario ya existe y conserva los datos', async () => {
     await create(valid);
     api.expectOne('/api/users').flush(null, { status: 409, statusText: 'Conflict' });

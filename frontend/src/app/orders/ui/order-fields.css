@@ -1,0 +1,15 @@
+.money {
+  position: relative;
+}
+.money span {
+  position: absolute;
+  inset: 0 auto 0 0.75rem;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.money input {
+  padding-left: 2.4rem;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,39 +1,24 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, inject, output, signal } from '@angular/core';
-import {
-  AbstractControl,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { finalize, Observable } from 'rxjs';
 import { isRejection, OrderRegistration } from '../data-access/order-registration';
 import { RegistrationResult } from '../models/order';
+import { createOrderForm, OrderFields, readOrder } from '../ui/order-fields';
 
 @Component({
   selector: 'app-new-order-form',
-  imports: [ReactiveFormsModule, CurrencyPipe],
+  imports: [ReactiveFormsModule, CurrencyPipe, OrderFields],
   providers: [OrderRegistration],
   templateUrl: './new-order-form.html',
   styleUrl: './new-order-form.css',
 })
 export class NewOrderForm {
   private readonly registration = inject(OrderRegistration);
-  private readonly fb = inject(NonNullableFormBuilder);
 
   readonly registered = output<RegistrationResult>();
 
-  protected readonly form = this.fb.group({
-    reference: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(50)]],
-    total: this.fb.control<number | null>(null, [
-      Validators.required,
-      Validators.min(0.01),
-      Validators.max(1_000_000),
-      maxTwoDecimals,
-    ]),
-  });
-
+  protected readonly form = createOrderForm();
   protected readonly sending = signal(false);
   protected readonly result = signal<RegistrationResult | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -42,8 +27,7 @@ export class NewOrderForm {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.sending()) return;
 
-    const { reference, total } = this.form.getRawValue();
-    this.send(this.registration.register({ reference: reference.trim(), total: total! }));
+    this.send(this.registration.register(readOrder(this.form)));
   }
 
   protected resubmitLast(): void {
@@ -66,12 +50,6 @@ export class NewOrderForm {
       error: (error: unknown) => this.error.set(toErrorMessage(error)),
     });
   }
-}
-
-function maxTwoDecimals(control: AbstractControl<number | null>): ValidationErrors | null {
-  return control.value === null || /^\d+(\.\d{1,2})?$/.test(String(control.value))
-    ? null
-    : { decimals: true };
 }
 
 function toErrorMessage(error: unknown): string {

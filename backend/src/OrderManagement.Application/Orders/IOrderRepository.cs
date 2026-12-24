@@ -14,9 +14,22 @@ public interface IOrderRepository
     /// <returns>false si la clave o la referencia ya existen.</returns>
     Task<bool> TryAddAsync(IdempotencyKey key, CancellationToken ct);
 
-    Task<IReadOnlyList<OrderDto>> ListAsync(int customerId, int skip, int take, CancellationToken ct);
+    Task<IReadOnlyList<OrderDto>> ListAsync(
+        int customerId, OrderFilter filter, int skip, int take, CancellationToken ct);
 
-    Task<IReadOnlyList<Order>> GetPendingAsync(int limit, CancellationToken ct);
+    /// <summary>Solo lectura.</summary>
+    Task<OrderDetailDto?> GetDetailAsync(int id, int customerId, CancellationToken ct);
 
-    Task SaveChangesAsync(CancellationToken ct);
+    /// <summary>Para modificarlo. No encuentra pedidos de otro cliente.</summary>
+    Task<Order?> FindAsync(int id, int customerId, CancellationToken ct);
+
+    /// <summary>Guarda solo si el pedido sigue en la versión que vio el usuario.</summary>
+    Task<SaveResult> SaveAsync(Order order, uint expectedVersion, CancellationToken ct);
+
+    Task<IReadOnlyList<Order>> GetPendingAsync(DateTime createdBefore, int limit, CancellationToken ct);
+
+    /// <returns>false si alguno cambió mientras tanto; en ese caso no se guarda ninguno.</returns>
+    Task<bool> TrySaveAllAsync(CancellationToken ct);
 }
+
+public enum SaveResult { Saved, VersionConflict, DuplicateReference }

@@ -1,0 +1,14 @@
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+label {
+  font-size: 0.9rem;
+}
+@media (max-width: 36rem) {
+  form {
+    grid-template-columns: minmax(0, 1fr) 9rem;
+  }
+}

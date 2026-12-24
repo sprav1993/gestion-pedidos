@@ -1,0 +1,21 @@
+<form [formGroup]="form" (submit)="$event.preventDefault()" role="search">
+  <div class="field">
+    <label for="filterReference">Buscar por referencia</label>
+    <input
+      id="filterReference"
+      type="search"
+      maxlength="50"
+      autocomplete="off"
+      formControlName="reference"
+    />
+  </div>
+  <div class="field">
+    <label for="filterStatus">Estado</label>
+    <select id="filterStatus" formControlName="status">
+      <option value="">Todos</option>
+      <option value="Pending">Pendientes</option>
+      <option value="Processed">Procesados</option>
+      <option value="Cancelled">Anulados</option>
+    </select>
+  </div>
+</form>

@@ -1,0 +1,104 @@
+<app-header />
+
+<main>
+  <a class="back" routerLink="/orders" queryParamsHandling="preserve">Volver a tus pedidos</a>
+
+  @if (order.error()) {
+    <div class="notice notice-error" role="alert">
+      <strong>No encontramos ese pedido.</strong>
+      <p>Puede que no exista o que no sea tuyo.</p>
+    </div>
+  } @else if (order.hasValue()) {
+    @let current = order.value();
+    <section class="panel" aria-labelledby="order-title">
+      <div class="title">
+        <h1 id="order-title">{{ current.reference }}</h1>
+        <app-order-status-badge [status]="current.status" />
+      </div>
+
+      <dl>
+        <div>
+          <dt>Número</dt>
+          <dd>{{ current.id }}</dd>
+        </div>
+        <div>
+          <dt>Total</dt>
+          <dd>{{ current.total | currency: 'PEN' : 'symbol-narrow' }}</dd>
+        </div>
+        <div>
+          <dt>Registrado</dt>
+          <dd>{{ current.createdAt | date: 'd MMM y, HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>Último cambio</dt>
+          <dd>
+            {{ current.updatedAt ? (current.updatedAt | date: 'd MMM y, HH:mm') : 'Ninguno' }}
+          </dd>
+        </div>
+      </dl>
+
+      <div aria-live="polite">
+        @if (success(); as message) {
+          <p class="notice notice-success">{{ message }}</p>
+        }
+        @if (failure(); as f) {
+          <div class="notice notice-error">
+            <p>{{ f.message }}</p>
+            @if (f.outdated) {
+              <button type="button" class="button button-secondary" (click)="loadCurrent()">
+                Cargar el pedido actual
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (current.status === 'Pending') {
+        <h2>Editar</h2>
+        <p class="hint">
+          Puedes cambiarlo o anularlo durante unos 5 minutos, hasta que se procese.
+        </p>
+        <form [formGroup]="form" (ngSubmit)="save(current)" novalidate>
+          <app-order-fields [form]="form" />
+          <button type="submit" class="button button-primary" [disabled]="sending()">
+            Guardar cambios
+          </button>
+        </form>
+
+        @if (confirmingCancel()) {
+          <div class="confirm" role="group" aria-label="Confirmar anulación">
+            <p>¿Anular este pedido? No se puede deshacer.</p>
+            <button
+              type="button"
+              class="button button-danger"
+              [disabled]="sending()"
+              (click)="cancel(current)"
+            >
+              Sí, anular
+            </button>
+            <button
+              type="button"
+              class="button button-secondary"
+              (click)="confirmingCancel.set(false)"
+            >
+              No, conservar
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="button button-secondary"
+            [disabled]="sending()"
+            (click)="confirmingCancel.set(true)"
+          >
+            Anular pedido
+          </button>
+        }
+      } @else {
+        <p class="hint">Este pedido ya no se puede cambiar.</p>
+      }
+    </section>
+  } @else {
+    <p role="status">Cargando pedido…</p>
+  }
+</main>

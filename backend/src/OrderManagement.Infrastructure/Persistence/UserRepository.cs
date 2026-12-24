@@ -25,7 +25,7 @@ public class UserRepository(OrdersDbContext db) : IUserRepository
     public Task<bool> TryAddAsync(User user, CancellationToken ct)
     {
         db.Users.Add(user);
-        return db.TrySaveNewAsync(ct);
+        return db.TrySaveUniqueAsync(ct);
     }
 
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);

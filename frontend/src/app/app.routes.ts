@@ -15,6 +15,13 @@ export const routes: Routes = [
     loadComponent: () => import('./orders/features/orders-page').then((m) => m.OrdersPage),
   },
   {
+    path: 'orders/:id',
+    title: 'Detalle del pedido',
+    canActivate: [requireRole('Customer')],
+    loadComponent: () =>
+      import('./orders/features/order-detail-page').then((m) => m.OrderDetailPage),
+  },
+  {
     path: 'users',
     title: 'Usuarios',
     canActivate: [requireRole('Admin')],

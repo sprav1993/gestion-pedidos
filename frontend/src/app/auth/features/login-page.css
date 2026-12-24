@@ -40,25 +40,6 @@ main {
   margin: 0.5rem 0 2rem;
   color: var(--text-muted);
 }
-.password {
-  position: relative;
-}
-.password input {
-  padding-right: 6rem;
-}
-.password button {
-  position: absolute;
-  inset: 0 0 0 auto;
-  padding: 0 0.9rem;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.password button:hover {
-  color: var(--brand);
-}
 .button {
   width: 100%;
   margin-top: 0.35rem;

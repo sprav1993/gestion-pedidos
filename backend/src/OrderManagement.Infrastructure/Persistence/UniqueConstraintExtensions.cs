@@ -5,8 +5,8 @@ namespace OrderManagement.Infrastructure.Persistence;
 
 internal static class UniqueConstraintExtensions
 {
-    /// <returns>false si una restricción UNIQUE rechazó los datos nuevos. Cualquier otro error se propaga.</returns>
-    public static async Task<bool> TrySaveNewAsync(this DbContext db, CancellationToken ct)
+    /// <returns>false si una restricción UNIQUE rechazó los datos. Cualquier otro error se propaga.</returns>
+    public static async Task<bool> TrySaveUniqueAsync(this DbContext db, CancellationToken ct)
     {
         try
         {

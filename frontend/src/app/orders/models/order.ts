@@ -1,9 +1,17 @@
+export type OrderStatus = 'Pending' | 'Processed' | 'Cancelled';
+
 export interface Order {
   id: number;
   reference: string;
   total: number;
-  status: 'Pending' | 'Processed';
+  status: OrderStatus;
   createdAt: string;
+}
+
+export interface OrderDetail extends Order {
+  updatedAt: string | null;
+  /** Cambia con cada modificación. Se devuelve al guardar para no pisar un cambio ajeno. */
+  version: number;
 }
 
 export interface OrderPage {
@@ -11,7 +19,13 @@ export interface OrderPage {
   hasMore: boolean;
 }
 
-export interface OrderQuery {
+/** Un texto vacío no filtra. */
+export interface OrderFilter {
+  status: OrderStatus | '';
+  reference: string;
+}
+
+export interface OrderQuery extends OrderFilter {
   customerId: number;
   page: number;
   pageSize: number;

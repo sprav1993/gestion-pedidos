@@ -1,0 +1,52 @@
+<ng-container [formGroup]="form()">
+  @let reference = form().controls.reference;
+  <div class="field">
+    <label for="reference">Referencia</label>
+    <input
+      id="reference"
+      type="text"
+      autocomplete="off"
+      placeholder="REF-15024"
+      formControlName="reference"
+      aria-describedby="reference-error"
+      [attr.aria-invalid]="reference.touched && reference.invalid"
+    />
+    <p id="reference-error" class="field-error">
+      @if (reference.touched && reference.invalid) {
+        {{
+          reference.hasError('maxlength') ? 'Usa hasta 50 caracteres.' : 'Escribe una referencia.'
+        }}
+      }
+    </p>
+  </div>
+
+  @let total = form().controls.total;
+  <div class="field">
+    <label for="total">Total en soles</label>
+    <div class="money">
+      <span aria-hidden="true">S/</span>
+      <input
+        id="total"
+        type="number"
+        inputmode="decimal"
+        step="0.01"
+        min="0.01"
+        placeholder="0.00"
+        formControlName="total"
+        aria-describedby="total-error"
+        [attr.aria-invalid]="total.touched && total.invalid"
+      />
+    </div>
+    <p id="total-error" class="field-error">
+      @if (total.touched && total.invalid) {
+        @if (total.hasError('required') || total.hasError('min')) {
+          Escribe un monto mayor que 0.
+        } @else if (total.hasError('max')) {
+          El máximo es S/ 1 000 000.
+        } @else {
+          Usa como máximo dos decimales.
+        }
+      }
+    </p>
+  </div>
+</ng-container>

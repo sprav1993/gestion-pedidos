@@ -6,10 +6,11 @@ import { finalize } from 'rxjs';
 import { AuthApi } from '../../core/data-access/auth-api';
 import { homePath } from '../../core/guards/session-guards';
 import { SessionStore } from '../../core/data-access/session-store';
+import { PasswordToggle } from '../../shared/ui/password-toggle';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule],
+  imports: [PasswordToggle, ReactiveFormsModule],
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
 })
@@ -26,7 +27,6 @@ export class LoginPage {
     password: ['', Validators.required],
   });
 
-  protected readonly passwordVisible = signal(false);
   protected readonly sending = signal(false);
   protected readonly error = signal<string | null>(null);
 
