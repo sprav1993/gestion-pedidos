@@ -8,7 +8,7 @@ Requiere el SDK de .NET 10, Node.js 24.15 o superior y PostgreSQL. La forma más
 
 ```
 # Terminal 1: API en http://localhost:5225
-cd backend/src/OrdersApi
+cd backend/src/OrderManagement.Api
 # Solo la primera vez:
 dotnet user-secrets set "ConnectionStrings:Orders" "Host=localhost;Database=orders;Username=postgres;Password=postgres"
 dotnet user-secrets set "Admin:Password" "UNA_CONTRASEÑA"
@@ -28,7 +28,7 @@ Al arrancar, la API crea las tablas con migraciones de EF Core, registra al admi
 | `admin` | `Admin:Password` | Crea usuarios y cambia contraseñas |
 | `evaluador`, `cliente` | `Demo:Password` | Ven y registran sus propios pedidos |
 
-Los demás usuarios se crean desde la pantalla del administrador, cada uno con su contraseña. Los datos de ejemplo están en `backend/src/OrdersApi/Demo/demo-data.sql` y se cargan una sola vez.
+Los demás usuarios se crean desde la pantalla del administrador, cada uno con su contraseña. Los datos de ejemplo están en `backend/src/OrderManagement.Infrastructure/Persistence/demo-data.sql` y se cargan una sola vez.
 
 ## Ejecutar con Docker
 
@@ -47,13 +47,35 @@ cd frontend && npm test         # 23 pruebas
 
 Las pruebas de la API crean bases temporales en el PostgreSQL de `docker compose`. Para usar otro servidor, defina `TEST_POSTGRES` con su cadena de conexión.
 
-## Estructura
+## Arquitectura
 
-| Carpeta | Contenido |
+El backend sigue Clean Architecture: las dependencias apuntan hacia el dominio y el compilador lo comprueba, porque cada capa es un proyecto.
+
+```mermaid
+flowchart LR
+  Api --> Application
+  Api --> Infrastructure
+  Infrastructure --> Application
+  Application --> Domain
+```
+
+| Capa (`backend/src/OrderManagement.*`) | Contenido |
 |---|---|
-| `backend/src/OrdersApi` | API: `Auth` (ingreso), `Users`, `Orders`, `Security` (permisos), `Data` y `Demo` |
-| `backend/tests/OrdersApi.Tests` | Pruebas de integración |
-| `frontend/src/app` | Angular: `core` (sesión), `login`, `orders` y `users` |
+| `Domain` | Entidades `Order`, `User` e `IdempotencyKey`. Sin dependencias |
+| `Application` | Casos de uso (`OrderRegistrationService`, `OrderService`, `UserService`, `LoginService`), validaciones e interfaces |
+| `Infrastructure` | Implementa esas interfaces: repositorios con EF Core y PostgreSQL, hash de contraseñas y JWT |
+| `Api` | Endpoints, autorización, tarea en segundo plano y arranque |
+
+El frontend se divide por función (`auth`, `orders`, `users`) y cada una separa sus responsabilidades:
+
+| Carpeta (`frontend/src/app/<función>`) | Contenido |
+|---|---|
+| `models` | Tipos de datos |
+| `data-access` | Llamadas a la API y reglas de envío |
+| `features` | Pantallas y formularios que usan `data-access` |
+| `ui` | Piezas visuales que solo reciben datos |
+
+`core` contiene la sesión, los guards y el interceptor. `shared/ui`, lo visual que comparten varias funciones.
 
 ## API
 
@@ -114,7 +136,7 @@ El código está en inglés. Los textos de pantalla, los comentarios y la docume
 - **Contraseñas con hash** (`PasswordHasher` de ASP.NET Core) y un solo mensaje de error, para no revelar qué usuarios existen.
 - **PostgreSQL** en desarrollo, pruebas y despliegue: el mismo motor en todas partes y sin costo de licencia. Con EF Core, pasar a SQL Server exige cambiar el proveedor, regenerar las migraciones y adaptar `demo-data.sql`.
 - **Solo el administrador crea usuarios**, y siempre como clientes: la API no permite pedir otro rol.
-- **Organización por función**, sin capas adicionales: son dos operaciones.
+- **Los repositorios solo exponen lo que piden los casos de uso.** No hay repositorio genérico, mediador ni mapeadores: agregarían código sin resolver un problema de este tamaño.
 
 ## Límites conocidos
 

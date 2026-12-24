@@ -8,10 +8,14 @@ RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
 WORKDIR /src
-COPY backend/src/OrdersApi/OrdersApi.csproj ./
-RUN dotnet restore
-COPY backend/src/OrdersApi/ ./
-RUN dotnet publish -c Release -o /app --no-restore
+COPY backend/Directory.Build.props ./
+COPY backend/src/OrderManagement.Domain/*.csproj src/OrderManagement.Domain/
+COPY backend/src/OrderManagement.Application/*.csproj src/OrderManagement.Application/
+COPY backend/src/OrderManagement.Infrastructure/*.csproj src/OrderManagement.Infrastructure/
+COPY backend/src/OrderManagement.Api/*.csproj src/OrderManagement.Api/
+RUN dotnet restore src/OrderManagement.Api
+COPY backend/src/ src/
+RUN dotnet publish src/OrderManagement.Api -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
@@ -19,4 +23,4 @@ COPY --from=backend /app ./
 COPY --from=frontend /src/dist/orders-web/browser ./wwwroot
 USER $APP_UID
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "OrdersApi.dll"]
+ENTRYPOINT ["dotnet", "OrderManagement.Api.dll"]
